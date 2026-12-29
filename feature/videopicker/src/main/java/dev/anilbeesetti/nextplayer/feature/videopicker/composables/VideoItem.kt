@@ -297,8 +297,9 @@ private fun ThumbnailView(
     val isInPreview = LocalInspectionMode.current
     val coverResolver = if (isInPreview) null else koinInject<MetadataCoverResolver>()
     val isLocalVideo = remember(video.uriString) { video.isLocalUri() }
-    val hasMetadataProvider = preferences.metadataProviders.any { it.enabled && it.baseUrl.isNotBlank() } ||
-        preferences.metadataServerUrl.isNotBlank()
+    val hasMetadataProvider =
+        preferences.metadataProviders.any { it.enabled && it.baseUrl.isNotBlank() } ||
+            preferences.metadataServerUrl.isNotBlank()
     val metadataCoverUrl by produceState<String?>(
         initialValue = null,
         key1 = video.nameWithExtension,
