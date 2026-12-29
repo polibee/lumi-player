@@ -14,9 +14,8 @@ import okhttp3.Response
  * so cover/poster endpoints on configured private metadata servers pass Bearer authentication
  * without leaking credentials to unrelated hosts.
  */
-class MetadataAuthInterceptor(
-    private val endpointsProvider: () -> List<Pair<String, String>>,
-) : Interceptor {
+class MetadataAuthInterceptor(private val endpointsProvider: () -> List<Pair<String, String>>) :
+    Interceptor {
 
     constructor(
         serverUrlProvider: () -> String,
@@ -52,13 +51,22 @@ class MetadataAuthInterceptor(
             val configuredUrl = normalizeBaseUrl(rawBaseUrl)?.toHttpUrlOrNull()
             if (token.isEmpty() || configuredUrl == null) continue
 
-            val matchesServer = targetUrl.scheme.equals(configuredUrl.scheme, ignoreCase = true) &&
-                targetUrl.host.equals(configuredUrl.host, ignoreCase = true) &&
+            val matchesServer = targetUrl.scheme.equals(
+                configuredUrl.scheme,
+                ignoreCase = true,
+            ) &&
+                targetUrl.host.equals(
+                    configuredUrl.host,
+                    ignoreCase = true,
+                ) &&
                 targetUrl.port == configuredUrl.port
 
             if (matchesServer) {
                 val authenticatedRequest = request.newBuilder()
-                    .header(HEADER_AUTHORIZATION, "$BEARER_PREFIX$token")
+                    .header(
+                        HEADER_AUTHORIZATION,
+                        "$BEARER_PREFIX$token",
+                    )
                     .build()
                 return chain.proceed(authenticatedRequest)
             }
@@ -75,8 +83,14 @@ class MetadataAuthInterceptor(
             val trimmed = rawUrl.trim().trimEnd('/')
             if (trimmed.isEmpty()) return null
             val withScheme = if (
-                trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true)
+                trimmed.startsWith(
+                    "http://",
+                    ignoreCase = true,
+                ) ||
+                trimmed.startsWith(
+                    "https://",
+                    ignoreCase = true,
+                )
             ) {
                 trimmed
             } else {

@@ -75,7 +75,4 @@ class MetadataUnauthorizedException(
     message: String = "Unauthorized (401): invalid or missing API Key / Bearer Token",
 ) : Exception(message)
 
-class MetadataApiException(
-    val code: Int,
-    override val message: String,
-) : Exception(message)
+class MetadataApiException(val code: Int, override val message: String) : Exception(message)

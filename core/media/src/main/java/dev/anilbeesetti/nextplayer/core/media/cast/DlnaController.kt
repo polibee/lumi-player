@@ -23,7 +23,11 @@ class DlnaController(
         title: String,
         mimeType: String,
     ): Result<Unit> {
-        val didl = buildDidlLiteMetadata(title = title, streamUrl = streamUrl, mimeType = mimeType)
+        val didl = buildDidlLiteMetadata(
+            title = title,
+            streamUrl = streamUrl,
+            mimeType = mimeType,
+        )
         val body = buildSoapEnvelope(
             serviceType = DlnaDiscoveryClient.AV_TRANSPORT_SERVICE_TYPE,
             action = "SetAVTransportURI",
@@ -48,7 +52,10 @@ class DlnaController(
         soapBody = buildSoapEnvelope(
             serviceType = DlnaDiscoveryClient.AV_TRANSPORT_SERVICE_TYPE,
             action = "Play",
-            params = listOf("InstanceID" to "0", "Speed" to "1"),
+            params = listOf(
+                "InstanceID" to "0",
+                "Speed" to "1",
+            ),
         ),
     ).map { Unit }
 
@@ -113,7 +120,9 @@ class DlnaController(
 
     suspend fun getVolume(device: DlnaDevice): Result<Int> {
         val controlUrl = device.renderingControlUrl
-            ?: return Result.failure(IllegalStateException("Device has no RenderingControl service"))
+            ?: return Result.failure(
+                IllegalStateException("Device has no RenderingControl service"),
+            )
         return sendSoapAction(
             controlUrl = controlUrl,
             serviceType = DlnaDiscoveryClient.RENDERING_CONTROL_SERVICE_TYPE,
@@ -121,17 +130,31 @@ class DlnaController(
             soapBody = buildSoapEnvelope(
                 serviceType = DlnaDiscoveryClient.RENDERING_CONTROL_SERVICE_TYPE,
                 action = "GetVolume",
-                params = listOf("InstanceID" to "0", "Channel" to "Master"),
+                params = listOf(
+                    "InstanceID" to "0",
+                    "Channel" to "Master",
+                ),
             ),
         ).map { xml ->
-            extractTag(xml, "CurrentVolume")?.toIntOrNull()?.coerceIn(0, 100) ?: 50
+            extractTag(
+                xml,
+                "CurrentVolume",
+            )?.toIntOrNull()?.coerceIn(
+                0,
+                100,
+            ) ?: 50
         }
     }
 
     suspend fun setVolume(device: DlnaDevice, volume: Int): Result<Unit> {
         val controlUrl = device.renderingControlUrl
-            ?: return Result.failure(IllegalStateException("Device has no RenderingControl service"))
-        val clamped = volume.coerceIn(0, 100)
+            ?: return Result.failure(
+                IllegalStateException("Device has no RenderingControl service"),
+            )
+        val clamped = volume.coerceIn(
+            0,
+            100,
+        )
         return sendSoapAction(
             controlUrl = controlUrl,
             serviceType = DlnaDiscoveryClient.RENDERING_CONTROL_SERVICE_TYPE,
@@ -157,7 +180,10 @@ class DlnaController(
         runCatching {
             val request = Request.Builder()
                 .url(controlUrl)
-                .header("SOAPACTION", "\"$serviceType#$action\"")
+                .header(
+                    "SOAPACTION",
+                    "\"$serviceType#$action\"",
+                )
                 .post(soapBody.toRequestBody(SOAP_MEDIA_TYPE))
                 .build()
             okHttpClient.newCall(request).execute().use { response ->
@@ -213,11 +239,23 @@ class DlnaController(
             val hours = totalSeconds / 3600L
             val minutes = (totalSeconds % 3600L) / 60L
             val seconds = totalSeconds % 60L
-            return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+            return String.format(
+                Locale.US,
+                "%02d:%02d:%02d",
+                hours,
+                minutes,
+                seconds,
+            )
         }
 
         fun parseDlnaTime(raw: String?): Long {
-            if (raw.isNullOrBlank() || raw.equals("NOT_IMPLEMENTED", ignoreCase = true)) return 0L
+            if (raw.isNullOrBlank() || raw.equals(
+                    "NOT_IMPLEMENTED",
+                    ignoreCase = true,
+                )
+            ) {
+                return 0L
+            }
             val parts = raw.substringBefore('.').split(':')
             if (parts.size != 3) return 0L
             val hours = parts[0].toLongOrNull() ?: return 0L
@@ -227,28 +265,58 @@ class DlnaController(
         }
 
         fun parsePositionInfoXml(xml: String): DlnaPositionInfo = DlnaPositionInfo(
-            positionMs = parseDlnaTime(extractTag(xml, "RelTime")),
-            durationMs = parseDlnaTime(extractTag(xml, "TrackDuration")),
+            positionMs = parseDlnaTime(
+                extractTag(
+                    xml,
+                    "RelTime",
+                ),
+            ),
+            durationMs = parseDlnaTime(
+                extractTag(
+                    xml,
+                    "TrackDuration",
+                ),
+            ),
         )
 
-        fun parseTransportStateXml(xml: String): DlnaTransportState =
-            when (extractTag(xml, "CurrentTransportState")?.uppercase(Locale.US)) {
-                "PLAYING" -> DlnaTransportState.PLAYING
-                "PAUSED_PLAYBACK" -> DlnaTransportState.PAUSED
-                "STOPPED" -> DlnaTransportState.STOPPED
-                "TRANSITIONING" -> DlnaTransportState.TRANSITIONING
-                else -> DlnaTransportState.UNKNOWN
-            }
+        fun parseTransportStateXml(xml: String): DlnaTransportState = when (
+            extractTag(
+                xml,
+                "CurrentTransportState",
+            )?.uppercase(Locale.US)
+        ) {
+            "PLAYING" -> DlnaTransportState.PLAYING
+            "PAUSED_PLAYBACK" -> DlnaTransportState.PAUSED
+            "STOPPED" -> DlnaTransportState.STOPPED
+            "TRANSITIONING" -> DlnaTransportState.TRANSITIONING
+            else -> DlnaTransportState.UNKNOWN
+        }
 
         fun escapeXml(input: String): String = input
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&apos;")
+            .replace(
+                "&",
+                "&amp;",
+            )
+            .replace(
+                "<",
+                "&lt;",
+            )
+            .replace(
+                ">",
+                "&gt;",
+            )
+            .replace(
+                "\"",
+                "&quot;",
+            )
+            .replace(
+                "'",
+                "&apos;",
+            )
 
         private fun extractTag(xml: String, tagName: String): String? {
-            val regex = Regex("(?is)<(?:[a-z0-9_-]+:)?$tagName\\b[^>]*>(.*?)</(?:[a-z0-9_-]+:)?$tagName>")
+            val regex =
+                Regex("(?is)<(?:[a-z0-9_-]+:)?$tagName\\b[^>]*>(.*?)</(?:[a-z0-9_-]+:)?$tagName>")
             return regex.find(xml)?.groupValues?.getOrNull(1)?.trim()
         }
     }

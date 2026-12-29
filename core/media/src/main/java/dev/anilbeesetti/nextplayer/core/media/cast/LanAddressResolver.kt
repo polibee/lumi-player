@@ -41,7 +41,10 @@ object LanAddressResolver {
             val ipv4 = linkProps.linkAddresses
                 .map { it.address }
                 .filterIsInstance<Inet4Address>()
-                .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress && it.isSiteLocalAddress }
+                .firstOrNull {
+                    !it.isLoopbackAddress && !it.isLinkLocalAddress &&
+                        it.isSiteLocalAddress
+                }
                 ?.hostAddress
             if (!ipv4.isNullOrBlank()) return ipv4
         }
@@ -63,7 +66,10 @@ object LanAddressResolver {
 
             val ipv4 = iface.inetAddresses.toList()
                 .filterIsInstance<Inet4Address>()
-                .firstOrNull { !it.isLoopbackAddress && !it.isLinkLocalAddress && it.isSiteLocalAddress }
+                .firstOrNull {
+                    !it.isLoopbackAddress && !it.isLinkLocalAddress &&
+                        it.isSiteLocalAddress
+                }
                 ?.hostAddress
                 ?: continue
 

@@ -93,15 +93,24 @@ class AiSubtitlePreferencesViewModel(
             }
 
             is AiSubtitleAction.UpdateTranslateModel -> stateInternal.update {
-                it.copy(translateModel = action.value, saved = false)
+                it.copy(
+                    translateModel = action.value,
+                    saved = false,
+                )
             }
 
             is AiSubtitleAction.UpdateTranslateTargetLang -> stateInternal.update {
-                it.copy(translateTargetLang = action.value, saved = false)
+                it.copy(
+                    translateTargetLang = action.value,
+                    saved = false,
+                )
             }
 
             is AiSubtitleAction.UpdateBilingualMode -> stateInternal.update {
-                it.copy(bilingualMode = action.mode, saved = false)
+                it.copy(
+                    bilingualMode = action.mode,
+                    saved = false,
+                )
             }
 
             is AiSubtitleAction.ApplyTranslatePreset -> stateInternal.update {
@@ -130,16 +139,25 @@ class AiSubtitlePreferencesViewModel(
             }
 
             is AiSubtitleAction.UpdateAsrModel -> stateInternal.update {
-                it.copy(asrModel = action.value, saved = false)
+                it.copy(
+                    asrModel = action.value,
+                    saved = false,
+                )
             }
 
             is AiSubtitleAction.UpdateAsrLanguage -> stateInternal.update {
-                it.copy(asrLanguage = action.value, saved = false)
+                it.copy(
+                    asrLanguage = action.value,
+                    saved = false,
+                )
             }
 
             is AiSubtitleAction.UpdateAsrAutoTranslate -> {
                 stateInternal.update {
-                    it.copy(asrAutoTranslate = action.enabled, saved = true)
+                    it.copy(
+                        asrAutoTranslate = action.enabled,
+                        saved = true,
+                    )
                 }
                 viewModelScope.launch {
                     preferencesRepository.updateApplicationPreferences {
@@ -212,11 +230,17 @@ class AiSubtitlePreferencesViewModel(
             }
 
             AiSubtitleAction.DismissAsrNodeEditor -> stateInternal.update {
-                it.copy(editingAsrProfile = null, asrTestStatus = AiTestStatus.Idle)
+                it.copy(
+                    editingAsrProfile = null,
+                    asrTestStatus = AiTestStatus.Idle,
+                )
             }
 
             is AiSubtitleAction.UpdateAsrDraft -> stateInternal.update {
-                it.copy(editingAsrProfile = action.draft, asrTestStatus = AiTestStatus.Idle)
+                it.copy(
+                    editingAsrProfile = action.draft,
+                    asrTestStatus = AiTestStatus.Idle,
+                )
             }
 
             AiSubtitleAction.SaveAsrDraft -> saveAsrDraft()
@@ -236,7 +260,10 @@ class AiSubtitlePreferencesViewModel(
                 val target = idx + action.delta
                 if (idx in list.indices && target in list.indices) {
                     val item = list.removeAt(idx)
-                    list.add(target, item)
+                    list.add(
+                        target,
+                        item,
+                    )
                     persistAsrProfiles(list)
                 }
             }
@@ -392,7 +419,9 @@ class AiSubtitlePreferencesViewModel(
             ).fold(
                 onSuccess = { msg ->
                     saveConfig()
-                    stateInternal.update { it.copy(translateTestStatus = AiTestStatus.Success(msg)) }
+                    stateInternal.update {
+                        it.copy(translateTestStatus = AiTestStatus.Success(msg))
+                    }
                 },
                 onFailure = { error ->
                     stateInternal.update {

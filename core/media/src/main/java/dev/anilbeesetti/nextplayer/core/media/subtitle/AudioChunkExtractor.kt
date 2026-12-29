@@ -20,10 +20,7 @@ import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
-data class ExtractedAudioChunk(
-    val file: File,
-    val offsetMs: Long,
-)
+data class ExtractedAudioChunk(val file: File, val offsetMs: Long)
 
 /**
  * Extracts and decodes the primary audio track of a local video into 16kHz mono 16-bit PCM WAV
@@ -40,14 +37,25 @@ class AudioChunkExtractor(
         chunkDurationMs: Long = DEFAULT_CHUNK_DURATION_MS,
         onChunkProgress: (completedChunks: Int, estimatedTotalChunks: Int) -> Unit = { _, _ -> },
     ): List<ExtractedAudioChunk> = withContext(ioDispatcher) {
-        val tempDir = File(context.cacheDir, TEMP_DIR_NAME).apply { mkdirs() }
+        val tempDir = File(
+            context.cacheDir,
+            TEMP_DIR_NAME,
+        ).apply { mkdirs() }
         val extractor = MediaExtractor()
         val createdChunks = mutableListOf<ExtractedAudioChunk>()
         var codec: MediaCodec? = null
 
         try {
             val scheme = videoUri.scheme.orEmpty()
-            if (scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)) {
+            if (scheme.equals(
+                    "http",
+                    ignoreCase = true,
+                ) ||
+                scheme.equals(
+                    "https",
+                    ignoreCase = true,
+                )
+            ) {
                 val userInfo = videoUri.userInfo
                 val headers = buildMap {
                     if (!userInfo.isNullOrBlank()) {
@@ -55,7 +63,10 @@ class AudioChunkExtractor(
                             userInfo.toByteArray(Charsets.UTF_8),
                             Base64.NO_WRAP,
                         )
-                        put("Authorization", "Basic $encoded")
+                        put(
+                            "Authorization",
+                            "Basic $encoded",
+                        )
                     }
                 }
                 val cleanUrl = if (!userInfo.isNullOrBlank()) {
@@ -68,9 +79,16 @@ class AudioChunkExtractor(
                 } else {
                     videoUri.toString()
                 }
-                extractor.setDataSource(cleanUrl, headers)
+                extractor.setDataSource(
+                    cleanUrl,
+                    headers,
+                )
             } else {
-                extractor.setDataSource(context, videoUri, null)
+                extractor.setDataSource(
+                    context,
+                    videoUri,
+                    null,
+                )
             }
             val audioTrackIndex = findAudioTrackIndex(extractor)
                 ?: throw IllegalStateException("No audio track found in video")
@@ -91,12 +109,19 @@ class AudioChunkExtractor(
             }
 
             codec = MediaCodec.createDecoderByType(mime).apply {
-                configure(inputFormat, null, null, 0)
+                configure(
+                    inputFormat,
+                    null,
+                    null,
+                    0,
+                )
                 start()
             }
 
             var sourceSampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            var sourceChannels = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
+            var sourceChannels = inputFormat.getInteger(
+                MediaFormat.KEY_CHANNEL_COUNT,
+            ).coerceAtLeast(1)
             val maxSamplesPerChunk = (TARGET_SAMPLE_RATE * (chunkDurationMs / 1000L)).toInt()
 
             var chunkIndex = 0
@@ -111,12 +136,20 @@ class AudioChunkExtractor(
                     tempDir,
                     "asr_${System.currentTimeMillis()}_${chunkIndex++}.wav",
                 )
-                val out = BufferedOutputStream(FileOutputStream(wavFile), 64 * 1024)
+                val out = BufferedOutputStream(
+                    FileOutputStream(wavFile),
+                    64 * 1024,
+                )
                 out.write(ByteArray(WAV_HEADER_BYTES))
                 currentFile = wavFile
                 currentOut = out
                 samplesInCurrentChunk = 0
-                createdChunks.add(ExtractedAudioChunk(file = wavFile, offsetMs = offsetMs))
+                createdChunks.add(
+                    ExtractedAudioChunk(
+                        file = wavFile,
+                        offsetMs = offsetMs,
+                    ),
+                )
             }
 
             fun finalizeCurrentChunk() {
@@ -131,7 +164,10 @@ class AudioChunkExtractor(
                 )
                 currentOut = null
                 currentFile = null
-                onChunkProgress(createdChunks.size, estimatedChunks.coerceAtLeast(createdChunks.size))
+                onChunkProgress(
+                    createdChunks.size,
+                    estimatedChunks.coerceAtLeast(createdChunks.size),
+                )
             }
 
             openNextChunk()
@@ -148,7 +184,10 @@ class AudioChunkExtractor(
                     val inIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
                     if (inIndex >= 0) {
                         val inBuffer = codec.getInputBuffer(inIndex)!!
-                        val sampleSize = extractor.readSampleData(inBuffer, 0)
+                        val sampleSize = extractor.readSampleData(
+                            inBuffer,
+                            0,
+                        )
                         if (sampleSize < 0) {
                             codec.queueInputBuffer(
                                 inIndex,
@@ -171,7 +210,10 @@ class AudioChunkExtractor(
                     }
                 }
 
-                val outIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US)
+                val outIndex = codec.dequeueOutputBuffer(
+                    bufferInfo,
+                    CODEC_TIMEOUT_US,
+                )
                 when {
                     outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         val outFormat = codec.outputFormat
@@ -207,7 +249,10 @@ class AudioChunkExtractor(
                                 },
                             )
                         }
-                        codec.releaseOutputBuffer(outIndex, false)
+                        codec.releaseOutputBuffer(
+                            outIndex,
+                            false,
+                        )
                         if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
                             outputDone = true
                         }
@@ -250,13 +295,19 @@ class AudioChunkExtractor(
         val step = sourceSampleRate.toDouble() / TARGET_SAMPLE_RATE.toDouble()
         var pos = startPhase
         while (pos < frameCount) {
-            val frameIdx = pos.toInt().coerceIn(0, frameCount - 1)
+            val frameIdx = pos.toInt().coerceIn(
+                0,
+                frameCount - 1,
+            )
             var sum = 0
             val base = frameIdx * sourceChannels
             for (ch in 0 until sourceChannels) {
                 sum += shortBuf.get(base + ch).toInt()
             }
-            val mono = (sum / sourceChannels).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            val mono = (sum / sourceChannels).coerceIn(
+                Short.MIN_VALUE.toInt(),
+                Short.MAX_VALUE.toInt(),
+            )
             onSample(mono.toShort())
             pos += step
         }
@@ -270,13 +321,11 @@ class AudioChunkExtractor(
         private const val CODEC_TIMEOUT_US = 10_000L
         const val WAV_HEADER_BYTES = 44
 
-        fun writeWavHeader(
-            file: File,
-            pcmDataBytes: Long,
-            sampleRate: Int = TARGET_SAMPLE_RATE,
-        ) {
+        fun writeWavHeader(file: File, pcmDataBytes: Long, sampleRate: Int = TARGET_SAMPLE_RATE) {
             val byteRate = sampleRate * 2 // 16-bit mono
-            val header = ByteBuffer.allocate(WAV_HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN).apply {
+            val header = ByteBuffer.allocate(
+                WAV_HEADER_BYTES,
+            ).order(ByteOrder.LITTLE_ENDIAN).apply {
                 put("RIFF".toByteArray(Charsets.US_ASCII))
                 putInt((36L + pcmDataBytes).toInt())
                 put("WAVE".toByteArray(Charsets.US_ASCII))
@@ -292,7 +341,10 @@ class AudioChunkExtractor(
                 putInt(pcmDataBytes.toInt())
             }.array()
 
-            RandomAccessFile(file, "rw").use { raf ->
+            RandomAccessFile(
+                file,
+                "rw",
+            ).use { raf ->
                 raf.seek(0L)
                 raf.write(header)
             }

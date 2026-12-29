@@ -136,30 +136,32 @@ fun AppleInsetGroupedSection(
                 text = footer,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.tertiaryLabel,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                ),
             )
         }
     }
 }
 
 @Composable
-fun AppleSectionHeader(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
+fun AppleSectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = AppleTheme.colors.secondaryLabel,
-        modifier = modifier.padding(start = 14.dp, top = 16.dp, bottom = 8.dp),
+        modifier = modifier.padding(
+            start = 14.dp,
+            top = 16.dp,
+            bottom = 8.dp,
+        ),
     )
 }
 
 @Composable
-fun AppleHairlineDivider(
-    modifier: Modifier = Modifier,
-    startIndent: Dp = 16.dp,
-) {
+fun AppleHairlineDivider(modifier: Modifier = Modifier, startIndent: Dp = 16.dp) {
     HorizontalDivider(
         modifier = modifier.padding(start = startIndent),
         thickness = 0.5.dp,
@@ -198,7 +200,10 @@ fun AppleGroupedRow(
                         Modifier
                     },
                 )
-                .padding(horizontal = 16.dp, vertical = 13.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 13.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -385,7 +390,10 @@ fun ApplePillBadge(
         modifier = modifier
             .clip(CircleShape)
             .background(bg)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(
+                horizontal = 8.dp,
+                vertical = 3.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -448,7 +456,10 @@ fun AppleSegmentedControl(
                     .clip(thumbShape)
                     .background(if (selected) colors.surface else Color.Transparent)
                     .clickable { onSelect(index) }
-                    .padding(horizontal = 4.dp, vertical = 7.dp),
+                    .padding(
+                        horizontal = 4.dp,
+                        vertical = 7.dp,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -466,27 +477,23 @@ fun AppleSegmentedControl(
     }
 }
 
-data class AppleMetricItem(
-    val label: String,
-    val value: String,
-    val valueColor: Color? = null,
-)
+data class AppleMetricItem(val label: String, val value: String, val valueColor: Color? = null)
 
 /**
  * 2-4 column equal-width KPI bar inside a subtle #F2F2F7 rounded surface with tabular figures.
  */
 @Composable
-fun AppleMetricStrip(
-    items: List<AppleMetricItem>,
-    modifier: Modifier = Modifier,
-) {
+fun AppleMetricStrip(items: List<AppleMetricItem>, modifier: Modifier = Modifier) {
     val colors = AppleTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(AppleRadii.MetricStrip))
             .background(colors.bg)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(
+                horizontal = 12.dp,
+                vertical = 10.dp,
+            ),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -549,7 +556,10 @@ fun ApplePrimaryButton(
             .defaultMinSize(minHeight = if (compact) 36.dp else 46.dp)
             .clip(shape)
             .background(if (enabled) bg else bg.copy(alpha = 0.45f))
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(
+                enabled = enabled,
+                onClick = onClick,
+            )
             .padding(
                 horizontal = if (compact) 12.dp else 18.dp,
                 vertical = if (compact) 8.dp else 12.dp,

@@ -1,9 +1,9 @@
 package dev.anilbeesetti.nextplayer.core.data.metadata
 
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
-import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderConfig
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderType
+import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -49,7 +49,10 @@ class MetadataRepositoryTest {
         response.close()
 
         val recorded = server.takeRequest()
-        assertEquals("Bearer my-secret-token", recorded.getHeader("Authorization"))
+        assertEquals(
+            "Bearer my-secret-token",
+            recorded.getHeader("Authorization"),
+        )
     }
 
     @Test
@@ -72,7 +75,10 @@ class MetadataRepositoryTest {
         response.close()
 
         val recorded = server.takeRequest()
-        assertEquals("Bearer matched-token", recorded.getHeader("Authorization"))
+        assertEquals(
+            "Bearer matched-token",
+            recorded.getHeader("Authorization"),
+        )
     }
 
     @Test
@@ -101,7 +107,10 @@ class MetadataRepositoryTest {
         val client = OkHttpClient.Builder()
             .addInterceptor(MetadataAuthInterceptor(prefs))
             .build()
-        val tmdbClient = TmdbMetadataClient(client, dispatcher)
+        val tmdbClient = TmdbMetadataClient(
+            client,
+            dispatcher,
+        )
         val repository = RemoteMetadataRepository(
             okHttpClient = client,
             preferencesRepository = prefs,
@@ -115,13 +124,29 @@ class MetadataRepositoryTest {
                 .setBody("""{"data":["ProviderA","ProviderB","ProviderC"]}"""),
         )
 
-        val result = repository.testConnection(serverUrl = baseUrl, token = "top-secret")
+        val result = repository.testConnection(
+            serverUrl = baseUrl,
+            token = "top-secret",
+        )
         assertTrue(result.isSuccess)
-        assertEquals(listOf("ProviderA", "ProviderB", "ProviderC"), result.getOrThrow())
+        assertEquals(
+            listOf(
+                "ProviderA",
+                "ProviderB",
+                "ProviderC",
+            ),
+            result.getOrThrow(),
+        )
 
         val recorded = server.takeRequest()
-        assertEquals("/v1/providers", recorded.path)
-        assertEquals("Bearer top-secret", recorded.getHeader("Authorization"))
+        assertEquals(
+            "/v1/providers",
+            recorded.path,
+        )
+        assertEquals(
+            "Bearer top-secret",
+            recorded.getHeader("Authorization"),
+        )
     }
 
     @Test
@@ -132,7 +157,10 @@ class MetadataRepositoryTest {
         val client = OkHttpClient.Builder()
             .addInterceptor(MetadataAuthInterceptor(prefs))
             .build()
-        val tmdbClient = TmdbMetadataClient(client, dispatcher)
+        val tmdbClient = TmdbMetadataClient(
+            client,
+            dispatcher,
+        )
         val repository = RemoteMetadataRepository(
             okHttpClient = client,
             preferencesRepository = prefs,
@@ -161,7 +189,11 @@ class MetadataRepositoryTest {
         )
         assertTrue(result.isSuccess)
         assertEquals(
-            setOf("CastDB", "ProviderA", "ProviderB"),
+            setOf(
+                "CastDB",
+                "ProviderA",
+                "ProviderB",
+            ),
             result.getOrThrow().toSet(),
         )
     }
@@ -174,7 +206,10 @@ class MetadataRepositoryTest {
         val client = OkHttpClient.Builder()
             .addInterceptor(MetadataAuthInterceptor(prefs))
             .build()
-        val tmdbClient = TmdbMetadataClient(client, dispatcher)
+        val tmdbClient = TmdbMetadataClient(
+            client,
+            dispatcher,
+        )
         val repository = RemoteMetadataRepository(
             okHttpClient = client,
             preferencesRepository = prefs,
@@ -184,7 +219,10 @@ class MetadataRepositoryTest {
 
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized"}"""))
 
-        val result = repository.testConnection(serverUrl = baseUrl, token = "wrong-token")
+        val result = repository.testConnection(
+            serverUrl = baseUrl,
+            token = "wrong-token",
+        )
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is MetadataUnauthorizedException)
     }
@@ -204,7 +242,10 @@ class MetadataRepositoryTest {
         val client = OkHttpClient.Builder()
             .addInterceptor(MetadataAuthInterceptor(prefs))
             .build()
-        val tmdbClient = TmdbMetadataClient(client, dispatcher)
+        val tmdbClient = TmdbMetadataClient(
+            client,
+            dispatcher,
+        )
         val repository = RemoteMetadataRepository(
             okHttpClient = client,
             preferencesRepository = prefs,
@@ -237,12 +278,24 @@ class MetadataRepositoryTest {
         val searchResult = repository.searchMovies("MV-1001")
         assertTrue(searchResult.isSuccess)
         val movies = searchResult.getOrThrow()
-        assertEquals(1, movies.size)
-        assertEquals("MV-1001", movies.first().number)
-        assertEquals("ProviderA", movies.first().provider)
+        assertEquals(
+            1,
+            movies.size,
+        )
+        assertEquals(
+            "MV-1001",
+            movies.first().number,
+        )
+        assertEquals(
+            "ProviderA",
+            movies.first().provider,
+        )
 
         val recorded = server.takeRequest()
-        assertEquals("Bearer secret-123", recorded.getHeader("Authorization"))
+        assertEquals(
+            "Bearer secret-123",
+            recorded.getHeader("Authorization"),
+        )
         assertTrue(recorded.path!!.startsWith("/v1/movies/search"))
 
         val imageUrl = repository.buildPrimaryImageUrl(
@@ -258,7 +311,10 @@ class MetadataRepositoryTest {
     fun tmdbClientSearchesMoviesWithIncludeAdultFalseAndV3ApiKey() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val baseUrl = server.url("/3").toString().trimEnd('/')
-        val tmdbClient = TmdbMetadataClient(OkHttpClient(), dispatcher)
+        val tmdbClient = TmdbMetadataClient(
+            OkHttpClient(),
+            dispatcher,
+        )
         val config = MetadataProviderConfig(
             id = "tmdb-1",
             name = "TMDB",
@@ -290,12 +346,25 @@ class MetadataRepositoryTest {
                 ),
         )
 
-        val result = tmdbClient.searchMedia(config = config, query = "Inception", year = 2010)
+        val result = tmdbClient.searchMedia(
+            config = config,
+            query = "Inception",
+            year = 2010,
+        )
         assertTrue(result.isSuccess)
         val items = result.getOrThrow()
-        assertEquals(1, items.size)
-        assertEquals("Inception", items.first().title)
-        assertEquals("27205", items.first().id)
+        assertEquals(
+            1,
+            items.size,
+        )
+        assertEquals(
+            "Inception",
+            items.first().title,
+        )
+        assertEquals(
+            "27205",
+            items.first().id,
+        )
         assertTrue(items.first().coverUrl.contains("image.tmdb.org"))
 
         val recorded = server.takeRequest()
@@ -311,7 +380,10 @@ class MetadataRepositoryTest {
     fun tmdbClientUsesBearerHeaderForV4ReadAccessToken() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val baseUrl = server.url("/3").toString().trimEnd('/')
-        val tmdbClient = TmdbMetadataClient(OkHttpClient(), dispatcher)
+        val tmdbClient = TmdbMetadataClient(
+            OkHttpClient(),
+            dispatcher,
+        )
         val jwtToken = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.signature"
         val config = MetadataProviderConfig(
             id = "tmdb-2",
@@ -327,7 +399,10 @@ class MetadataRepositoryTest {
         val result = tmdbClient.testConnection(config)
         assertTrue(result.isSuccess)
         val recorded = server.takeRequest()
-        assertEquals("Bearer $jwtToken", recorded.getHeader("Authorization"))
+        assertEquals(
+            "Bearer $jwtToken",
+            recorded.getHeader("Authorization"),
+        )
     }
 
     @Test
@@ -336,15 +411,27 @@ class MetadataRepositoryTest {
             "Inception.2010.1080p.BluRay.x265-GROUP.mkv",
         )
         assertNotNull(inception)
-        assertEquals("Inception", inception!!.title)
-        assertEquals(2010, inception.year)
+        assertEquals(
+            "Inception",
+            inception!!.title,
+        )
+        assertEquals(
+            2010,
+            inception.year,
+        )
 
         val interstellar = MetadataCoverResolver.extractMediaQuery(
             "/movies/Interstellar (2014) 4K HDR.mp4",
         )
         assertNotNull(interstellar)
-        assertEquals("Interstellar", interstellar!!.title)
-        assertEquals(2014, interstellar.year)
+        assertEquals(
+            "Interstellar",
+            interstellar!!.title,
+        )
+        assertEquals(
+            2014,
+            interstellar.year,
+        )
 
         // Camera & screen-recording filenames must return null to fall back to local frames.
         assertNull(MetadataCoverResolver.extractMediaQuery("VID_20260101_120000.mp4"))

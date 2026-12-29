@@ -46,11 +46,17 @@ class MoreViewModel(
     override fun onAction(action: MoreAction) {
         when (action) {
             is MoreAction.OpenHistory -> output.openHistory()
+
             is MoreAction.PlayVideo -> output.playVideo(action.uri)
+
             is MoreAction.OpenSettings -> output.openSettings()
+
             is MoreAction.OpenTrash -> output.openTrash()
+
             is MoreAction.OpenVault -> output.openVault()
+
             is MoreAction.OpenMetadata -> output.openMetadata()
+
             is MoreAction.ToggleHistoryCollapsed -> viewModelScope.launch {
                 preferencesRepository.updateApplicationPreferences {
                     it.copy(isHistoryCollapsed = !it.isHistoryCollapsed)

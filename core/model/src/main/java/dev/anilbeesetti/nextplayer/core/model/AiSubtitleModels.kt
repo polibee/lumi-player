@@ -44,12 +44,7 @@ data class AiSubtitleEntry(
     val createdAtMs: Long = 0L,
 )
 
-data class SubtitleCue(
-    val index: Int,
-    val startMs: Long,
-    val endMs: Long,
-    val text: String,
-)
+data class SubtitleCue(val index: Int, val startMs: Long, val endMs: Long, val text: String)
 
 enum class AiSubtitleStage {
     IDLE,
@@ -75,7 +70,10 @@ data class AiSubtitleTaskState(
 
     val progressFraction: Float?
         get() = if (totalSteps > 0) {
-            (currentStep.toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f)
+            (currentStep.toFloat() / totalSteps.toFloat()).coerceIn(
+                0f,
+                1f,
+            )
         } else {
             null
         }

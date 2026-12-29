@@ -37,40 +37,68 @@ class AiSubtitleTranslator(
     @Named(DiQualifiers.IO_DISPATCHER) private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val client = okHttpClient.newBuilder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(90, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(
+            20,
+            TimeUnit.SECONDS,
+        )
+        .readTimeout(
+            90,
+            TimeUnit.SECONDS,
+        )
+        .writeTimeout(
+            30,
+            TimeUnit.SECONDS,
+        )
         .build()
 
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-
-    suspend fun testConnection(
-        baseUrl: String,
-        apiKey: String,
-        model: String,
-    ): Result<String> = withContext(ioDispatcher) {
-        runCatching {
-            val endpoint = resolveChatCompletionsUrl(baseUrl)
-            val bodyJson = buildJsonObject {
-                put("model", model.trim().ifBlank { "gpt-4o-mini" })
-                put("temperature", 0.0)
-                put("max_tokens", 32)
-                put(
-                    "messages",
-                    buildJsonArray {
-                        add(
-                            buildJsonObject {
-                                put("role", "user")
-                                put("content", "Reply with OK")
-                            },
-                        )
-                    },
-                )
-            }
-            val reply = executeChatCompletion(endpoint, apiKey.trim(), bodyJson.toString())
-            reply.trim().ifBlank { "OK" }
-        }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
     }
+
+    suspend fun testConnection(baseUrl: String, apiKey: String, model: String): Result<String> =
+        withContext(ioDispatcher) {
+            runCatching {
+                val endpoint = resolveChatCompletionsUrl(baseUrl)
+                val bodyJson = buildJsonObject {
+                    put(
+                        "model",
+                        model.trim().ifBlank { "gpt-4o-mini" },
+                    )
+                    put(
+                        "temperature",
+                        0.0,
+                    )
+                    put(
+                        "max_tokens",
+                        32,
+                    )
+                    put(
+                        "messages",
+                        buildJsonArray {
+                            add(
+                                buildJsonObject {
+                                    put(
+                                        "role",
+                                        "user",
+                                    )
+                                    put(
+                                        "content",
+                                        "Reply with OK",
+                                    )
+                                },
+                            )
+                        },
+                    )
+                }
+                val reply = executeChatCompletion(
+                    endpoint,
+                    apiKey.trim(),
+                    bodyJson.toString(),
+                )
+                reply.trim().ifBlank { "OK" }
+            }
+        }
 
     suspend fun translateCues(
         cues: List<SubtitleCue>,
@@ -91,7 +119,10 @@ class AiSubtitleTranslator(
             val batches = cues.chunked(BATCH_SIZE)
             var previousContext = emptyList<String>()
             var completed = 0
-            onProgress(0, cues.size)
+            onProgress(
+                0,
+                cues.size,
+            )
 
             for (batch in batches) {
                 currentCoroutineContext().ensureActive()
@@ -113,7 +144,10 @@ class AiSubtitleTranslator(
                     result[cue.index] ?: cue.text
                 }
                 completed += batch.size
-                onProgress(completed, cues.size)
+                onProgress(
+                    completed,
+                    cues.size,
+                )
             }
             result
         }
@@ -132,7 +166,12 @@ class AiSubtitleTranslator(
             currentCoroutineContext().ensureActive()
             val attempt = runCatching {
                 val inputObj = buildJsonObject {
-                    batch.forEach { cue -> put(cue.index.toString(), cue.text) }
+                    batch.forEach { cue ->
+                        put(
+                            cue.index.toString(),
+                            cue.text,
+                        )
+                    }
                 }
                 val contextHint = if (previousContext.isNotEmpty()) {
                     "\nPrevious context (do not translate, reference only):\n" +
@@ -142,36 +181,62 @@ class AiSubtitleTranslator(
                 }
                 val systemPrompt = buildString {
                     append("You are a professional subtitle translator. ")
-                    append("Translate every subtitle entry in the JSON object into $targetLanguage. ")
+                    append(
+                        "Translate every subtitle entry in the JSON object into $targetLanguage. ",
+                    )
                     append("Preserve natural spoken tone and keep every numeric key identical. ")
-                    append("Return ONLY a valid JSON object mapping the exact same string keys to translated strings. ")
+                    append(
+                        "Return ONLY a valid JSON object mapping the exact same string keys to translated strings. ",
+                    )
                     append("Do not add markdown, explanations, or extra keys.")
                 }
                 val userPrompt = "Subtitles JSON:\n$inputObj$contextHint"
 
                 val payload = buildJsonObject {
-                    put("model", model)
-                    put("temperature", 0.2)
+                    put(
+                        "model",
+                        model,
+                    )
+                    put(
+                        "temperature",
+                        0.2,
+                    )
                     put(
                         "messages",
                         buildJsonArray {
                             add(
                                 buildJsonObject {
-                                    put("role", "system")
-                                    put("content", systemPrompt)
+                                    put(
+                                        "role",
+                                        "system",
+                                    )
+                                    put(
+                                        "content",
+                                        systemPrompt,
+                                    )
                                 },
                             )
                             add(
                                 buildJsonObject {
-                                    put("role", "user")
-                                    put("content", userPrompt)
+                                    put(
+                                        "role",
+                                        "user",
+                                    )
+                                    put(
+                                        "content",
+                                        userPrompt,
+                                    )
                                 },
                             )
                         },
                     )
                 }
 
-                val content = executeChatCompletion(endpoint, apiKey, payload.toString())
+                val content = executeChatCompletion(
+                    endpoint,
+                    apiKey,
+                    payload.toString(),
+                )
                 parseTranslationJson(content)
             }
             if (attempt.isSuccess) return attempt.getOrThrow()
@@ -189,12 +254,17 @@ class AiSubtitleTranslator(
             .url(endpoint)
             .post(requestJson.toRequestBody(JSON_MEDIA_TYPE))
         if (apiKey.isNotEmpty()) {
-            builder.header("Authorization", "Bearer $apiKey")
+            builder.header(
+                "Authorization",
+                "Bearer $apiKey",
+            )
         }
         client.newCall(builder.build()).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException("Translation API HTTP ${response.code}: ${body.take(240)}")
+                throw IllegalStateException(
+                    "Translation API HTTP ${response.code}: ${body.take(240)}",
+                )
             }
             val root = json.parseToJsonElement(body).jsonObject
             val choices = root["choices"]?.jsonArray
@@ -218,16 +288,30 @@ class AiSubtitleTranslator(
             val trimmed = rawBaseUrl.trim().trimEnd('/')
             require(trimmed.isNotBlank()) { "AI Translation Base URL is not configured" }
             val withScheme = if (
-                trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true)
+                trimmed.startsWith(
+                    "http://",
+                    ignoreCase = true,
+                ) ||
+                trimmed.startsWith(
+                    "https://",
+                    ignoreCase = true,
+                )
             ) {
                 trimmed
             } else {
                 "https://$trimmed"
             }
             return when {
-                withScheme.endsWith("/chat/completions", ignoreCase = true) -> withScheme
-                withScheme.endsWith("/v1", ignoreCase = true) -> "$withScheme/chat/completions"
+                withScheme.endsWith(
+                    "/chat/completions",
+                    ignoreCase = true,
+                ) -> withScheme
+
+                withScheme.endsWith(
+                    "/v1",
+                    ignoreCase = true,
+                ) -> "$withScheme/chat/completions"
+
                 else -> "$withScheme/v1/chat/completions"
             }
         }
@@ -244,10 +328,17 @@ class AiSubtitleTranslator(
             val start = cleaned.indexOf('{')
             val end = cleaned.lastIndexOf('}')
             if (start < 0 || end <= start) return emptyMap()
-            val jsonSlice = cleaned.substring(start, end + 1)
-            val parser = Json { ignoreUnknownKeys = true; isLenient = true }
-            val obj = runCatching { parser.parseToJsonElement(jsonSlice) as? JsonObject }.getOrNull()
-                ?: return emptyMap()
+            val jsonSlice = cleaned.substring(
+                start,
+                end + 1,
+            )
+            val parser = Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
+            val obj =
+                runCatching { parser.parseToJsonElement(jsonSlice) as? JsonObject }.getOrNull()
+                    ?: return emptyMap()
             val out = LinkedHashMap<Int, String>(obj.size)
             for ((key, value) in obj) {
                 val idx = key.trim().toIntOrNull() ?: continue

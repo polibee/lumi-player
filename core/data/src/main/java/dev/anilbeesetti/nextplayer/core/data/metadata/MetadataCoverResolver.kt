@@ -22,10 +22,7 @@ import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
-data class ParsedMediaQuery(
-    val title: String,
-    val year: Int? = null,
-)
+data class ParsedMediaQuery(val title: String, val year: Int? = null)
 
 /**
  * Generic multi-provider poster resolver for local and network video files.
@@ -35,8 +32,7 @@ data class ParsedMediaQuery(
  * enabled providers (TMDB + user-configured custom REST servers) in order, and caches results
  * atomically on disk. Unmatched or offline files seamlessly fall back to local video frames.
  */
-@Single
-class MetadataCoverResolver private constructor(
+class MetadataCoverResolver internal constructor(
     cacheDir: File,
     private val metadataRepository: MetadataRepository,
     private val preferencesRepository: PreferencesRepository,
@@ -55,7 +51,10 @@ class MetadataCoverResolver private constructor(
     )
 
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
-    private val cacheFile = File(cacheDir, CACHE_FILE_NAME)
+    private val cacheFile = File(
+        cacheDir,
+        CACHE_FILE_NAME,
+    )
     private val json = Json { ignoreUnknownKeys = true }
     private val memoryCache = ConcurrentHashMap<String, String>()
     private val inFlight = ConcurrentHashMap<String, Deferred<String?>>()
@@ -69,7 +68,9 @@ class MetadataCoverResolver private constructor(
         val prefs = preferencesRepository.applicationPreferences.value
         if (!prefs.metadataEnabled || !prefs.metadataAutoCover) return null
 
-        val activeProviders = prefs.metadataProviders.filter { it.enabled && it.baseUrl.isNotBlank() }
+        val activeProviders = prefs.metadataProviders.filter {
+            it.enabled && it.baseUrl.isNotBlank()
+        }
         val hasLegacy = prefs.metadataServerUrl.isNotBlank()
         if (activeProviders.isEmpty() && !hasLegacy) return null
 
@@ -91,7 +92,10 @@ class MetadataCoverResolver private constructor(
             scope.async {
                 try {
                     concurrencySemaphore.withPermit {
-                        fetchAndCacheCoverUrl(cacheKey = cacheKey, parsed = parsed)
+                        fetchAndCacheCoverUrl(
+                            cacheKey = cacheKey,
+                            parsed = parsed,
+                        )
                     }
                 } finally {
                     inFlight.remove(cacheKey)
@@ -133,8 +137,14 @@ class MetadataCoverResolver private constructor(
                 it.id == bestMatch.sourceConfigId
             }
             if (matchedConfig?.type == MetadataProviderType.TMDB ||
-                bestMatch.coverUrl.contains("image.tmdb.org", ignoreCase = true) ||
-                bestMatch.thumbUrl.contains("image.tmdb.org", ignoreCase = true)
+                bestMatch.coverUrl.contains(
+                    "image.tmdb.org",
+                    ignoreCase = true,
+                ) ||
+                bestMatch.thumbUrl.contains(
+                    "image.tmdb.org",
+                    ignoreCase = true,
+                )
             ) {
                 bestMatch.coverUrl.ifBlank { bestMatch.thumbUrl }.ifBlank { null }
             } else {
@@ -188,7 +198,10 @@ class MetadataCoverResolver private constructor(
             withContext(ioDispatcher) {
                 runCatching {
                     val snapshot = HashMap(memoryCache)
-                    val tempFile = File(cacheFile.parentFile, "$CACHE_FILE_NAME.tmp")
+                    val tempFile = File(
+                        cacheFile.parentFile,
+                        "$CACHE_FILE_NAME.tmp",
+                    )
                     tempFile.writeText(json.encodeToString(snapshot))
                     if (!tempFile.renameTo(cacheFile)) {
                         cacheFile.writeText(json.encodeToString(snapshot))
@@ -205,13 +218,16 @@ class MetadataCoverResolver private constructor(
         private const val MAX_CACHE_ENTRIES = 1000
 
         private val CAMERA_PREFIX_REGEX = Regex(
-            pattern = """(?i)^(VID|IMG|DSC|MOV|REC|SCR|PXL|DCIM|WX|QQ|SCREEN[_-]?RECORDING|CAMERA)[_-]?\d+.*$""",
+            pattern = "(?i)^(VID|IMG|DSC|MOV|REC|SCR|PXL|DCIM|WX|QQ|" +
+                "SCREEN[_-]?RECORDING|CAMERA)[_-]?\\d+.*$",
         )
         private val YEAR_REGEX = Regex("""(?<!\d)(19\d{2}|20\d{2})(?!\d)""")
         private val EPISODE_REGEX = Regex("""(?i)\bS\d{1,2}E\d{1,3}\b.*$""")
-        private val BRACKET_TAG_REGEX = Regex("""\[[^]]*]|\([^)]*\)|\{[^}]*}""")
+        private val BRACKET_TAG_REGEX = Regex("""\[[^\]]*\]|\([^)]*\)|\{[^}]*\}""")
         private val MEDIA_NOISE_REGEX = Regex(
-            pattern = """(?i)\b(2160p|1080p|720p|480p|4k|8k|hdr10|hdr|dv|dolby|bluray|bdrip|remux|web-dl|webdl|webrip|hdtv|x264|x265|h264|h265|hevc|avc|aac|dts|ac3|atmos|10bit|8bit|proper|repack)\b.*$""",
+            pattern = "(?i)\\b(2160p|1080p|720p|480p|4k|8k|hdr10|hdr|dv|dolby|" +
+                "bluray|bdrip|remux|web-dl|webdl|webrip|hdtv|x264|x265|h264|" +
+                "h265|hevc|avc|aac|dts|ac3|atmos|10bit|8bit|proper|repack)\\b.*$",
         )
 
         fun createForTesting(
@@ -244,23 +260,48 @@ class MetadataCoverResolver private constructor(
             val year = yearMatch?.groupValues?.get(1)?.toIntOrNull()
 
             var cleaned = baseName
-                .replace(EPISODE_REGEX, " ")
-                .replace(BRACKET_TAG_REGEX, " ")
-                .replace(MEDIA_NOISE_REGEX, " ")
+                .replace(
+                    EPISODE_REGEX,
+                    " ",
+                )
+                .replace(
+                    BRACKET_TAG_REGEX,
+                    " ",
+                )
+                .replace(
+                    MEDIA_NOISE_REGEX,
+                    " ",
+                )
 
             if (yearMatch != null) {
-                cleaned = cleaned.replace(YEAR_REGEX, " ")
+                cleaned = cleaned.replace(
+                    YEAR_REGEX,
+                    " ",
+                )
             }
 
             cleaned = cleaned
-                .replace(Regex("""[._]+"""), " ")
-                .replace(Regex("""\s+"""), " ")
-                .trim(' ', '-', '_')
+                .replace(
+                    Regex("""[._]+"""),
+                    " ",
+                )
+                .replace(
+                    Regex("""\s+"""),
+                    " ",
+                )
+                .trim(
+                    ' ',
+                    '-',
+                    '_',
+                )
 
             if (cleaned.length < 2 || cleaned.all { it.isDigit() }) {
                 return null
             }
-            return ParsedMediaQuery(title = cleaned, year = year)
+            return ParsedMediaQuery(
+                title = cleaned,
+                year = year,
+            )
         }
     }
 }

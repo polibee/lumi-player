@@ -84,7 +84,10 @@ fun AiSubtitlePreferencesScreen(viewModel: AiSubtitlePreferencesViewModel) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class,
+)
 @Composable
 private fun AiSubtitlePreferencesContent(
     state: AiSubtitleUiState,
@@ -149,7 +152,10 @@ private fun AiSubtitlePreferencesContent(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 12.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AppleSegmentedControl(
@@ -234,7 +240,10 @@ private fun AiSubtitlePreferencesContent(
                 pendingExportId = entry.id
                 val baseName = entry.videoTitle
                     .substringBeforeLast('.')
-                    .replace(Regex("""[\\/:*?"<>|]"""), "_")
+                    .replace(
+                        Regex("""[\\/:*?"<>|]"""),
+                        "_",
+                    )
                     .ifBlank { "ai_subtitle" }
                 exportSrtLauncher.launch("$baseName.srt")
             },
@@ -257,9 +266,12 @@ private fun TranslateConfigSection(
 ) {
     val appleColors = AppleTheme.colors
     val modeOptions = listOf(
-        SubtitleBilingualMode.BILINGUAL_TOP_TRANSLATED to stringResource(R.string.ai_bilingual_top_translated),
-        SubtitleBilingualMode.BILINGUAL_TOP_ORIGINAL to stringResource(R.string.ai_bilingual_top_original),
-        SubtitleBilingualMode.TRANSLATED_ONLY to stringResource(R.string.ai_bilingual_translated_only),
+        SubtitleBilingualMode.BILINGUAL_TOP_TRANSLATED to
+            stringResource(R.string.ai_bilingual_top_translated),
+        SubtitleBilingualMode.BILINGUAL_TOP_ORIGINAL to
+            stringResource(R.string.ai_bilingual_top_original),
+        SubtitleBilingualMode.TRANSLATED_ONLY to
+            stringResource(R.string.ai_bilingual_translated_only),
     )
 
     AppleInsetGroupedSection(header = stringResource(R.string.ai_translate_section)) {
@@ -411,7 +423,10 @@ private fun AsrConfigSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onAction(AiSubtitleAction.OpenEditAsrNode(profile)) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 12.dp,
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -427,7 +442,10 @@ private fun AsrConfigSection(
                                 text = if (index == 0) {
                                     stringResource(R.string.ai_asr_node_primary)
                                 } else {
-                                    stringResource(R.string.ai_asr_node_fallback, index)
+                                    stringResource(
+                                        R.string.ai_asr_node_fallback,
+                                        index,
+                                    )
                                 },
                                 tone = if (index == 0) AppleBadgeTone.Blue else AppleBadgeTone.Teal,
                             )
@@ -440,7 +458,9 @@ private fun AsrConfigSection(
                             )
                         }
                         Text(
-                            text = "${profile.model} · ${profile.baseUrl.removePrefix("https://").removePrefix("http://")}",
+                            text = "${profile.model} · ${profile.baseUrl.removePrefix(
+                                "https://",
+                            ).removePrefix("http://")}",
                             style = MaterialTheme.typography.bodySmall,
                             color = appleColors.secondaryLabel,
                             maxLines = 1,
@@ -449,7 +469,14 @@ private fun AsrConfigSection(
                     }
                     if (index > 0) {
                         IconButton(
-                            onClick = { onAction(AiSubtitleAction.MoveAsrNode(profile.id, -1)) },
+                            onClick = {
+                                onAction(
+                                    AiSubtitleAction.MoveAsrNode(
+                                        profile.id,
+                                        -1,
+                                    ),
+                                )
+                            },
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
@@ -462,7 +489,14 @@ private fun AsrConfigSection(
                     }
                     if (index < state.asrProfiles.lastIndex) {
                         IconButton(
-                            onClick = { onAction(AiSubtitleAction.MoveAsrNode(profile.id, 1)) },
+                            onClick = {
+                                onAction(
+                                    AiSubtitleAction.MoveAsrNode(
+                                        profile.id,
+                                        1,
+                                    ),
+                                )
+                            },
                             modifier = Modifier.size(32.dp),
                         ) {
                             Icon(
@@ -476,7 +510,12 @@ private fun AsrConfigSection(
                     NextSwitch(
                         checked = profile.enabled,
                         onCheckedChange = { enabled ->
-                            onAction(AiSubtitleAction.ToggleAsrNodeEnabled(profile.id, enabled))
+                            onAction(
+                                AiSubtitleAction.ToggleAsrNodeEnabled(
+                                    profile.id,
+                                    enabled,
+                                ),
+                            )
                         },
                     )
                 }
@@ -490,7 +529,10 @@ private fun AsrConfigSection(
             }
         }
 
-        HorizontalDivider(thickness = 0.5.dp, color = appleColors.separator)
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = appleColors.separator,
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -509,13 +551,17 @@ private fun AsrConfigSection(
                 )
                 ApplePrimaryButton(
                     text = stringResource(R.string.ai_asr_add_siliconflow),
-                    onClick = { onAction(AiSubtitleAction.OpenAddAsrNode(AsrPresetType.SILICONFLOW)) },
+                    onClick = {
+                        onAction(AiSubtitleAction.OpenAddAsrNode(AsrPresetType.SILICONFLOW))
+                    },
                     style = AppleButtonStyle.Neutral,
                     compact = true,
                 )
                 ApplePrimaryButton(
                     text = stringResource(R.string.ai_asr_add_selfhosted),
-                    onClick = { onAction(AiSubtitleAction.OpenAddAsrNode(AsrPresetType.SELF_HOSTED)) },
+                    onClick = {
+                        onAction(AiSubtitleAction.OpenAddAsrNode(AsrPresetType.SELF_HOSTED))
+                    },
                     style = AppleButtonStyle.Neutral,
                     compact = true,
                 )
@@ -587,7 +633,10 @@ private fun AsrNodeEditorSheet(
         onDismissRequest = { onAction(AiSubtitleAction.DismissAsrNodeEditor) },
         sheetState = sheetState,
         containerColor = appleColors.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(
+            topStart = 24.dp,
+            topEnd = 24.dp,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -605,19 +654,25 @@ private fun AsrNodeEditorSheet(
             )
             AiInputField(
                 value = draft.name,
-                onValueChange = { onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(name = it))) },
+                onValueChange = {
+                    onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(name = it)))
+                },
                 label = stringResource(R.string.ai_asr_node_name),
                 placeholder = "Groq Whisper / Speaches",
             )
             AiInputField(
                 value = draft.baseUrl,
-                onValueChange = { onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(baseUrl = it))) },
+                onValueChange = {
+                    onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(baseUrl = it)))
+                },
                 label = stringResource(R.string.ai_base_url),
                 placeholder = "https://api.groq.com/openai/v1",
             )
             AiInputField(
                 value = draft.apiKey,
-                onValueChange = { onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(apiKey = it))) },
+                onValueChange = {
+                    onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(apiKey = it)))
+                },
                 label = stringResource(R.string.ai_api_key),
                 placeholder = "gsk_... / sk-... / Bearer token",
                 isSecret = true,
@@ -626,7 +681,9 @@ private fun AsrNodeEditorSheet(
             )
             AiInputField(
                 value = draft.model,
-                onValueChange = { onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(model = it))) },
+                onValueChange = {
+                    onAction(AiSubtitleAction.UpdateAsrDraft(draft.copy(model = it)))
+                },
                 label = stringResource(R.string.ai_model),
                 placeholder = "whisper-large-v3-turbo",
             )
@@ -703,7 +760,11 @@ private fun AiInputField(
             {
                 IconButton(onClick = onToggleSecret) {
                     Icon(
-                        imageVector = if (showSecret) NextIcons.VisibilityOff else NextIcons.Visibility,
+                        imageVector = if (showSecret) {
+                            NextIcons.VisibilityOff
+                        } else {
+                            NextIcons.Visibility
+                        },
                         contentDescription = null,
                         tint = appleColors.tertiaryLabel,
                     )
@@ -775,7 +836,11 @@ private fun TestStatusCard(status: AiTestStatus) {
         is AiTestStatus.Error -> {
             AppleCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ApplePillBadge(text = "Error", tone = AppleBadgeTone.Red, showDot = true)
+                    ApplePillBadge(
+                        text = "Error",
+                        tone = AppleBadgeTone.Red,
+                        showDot = true,
+                    )
                     Text(
                         text = status.message,
                         style = MaterialTheme.typography.bodySmall,
@@ -805,7 +870,10 @@ private fun SavedSubtitlesSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = appleColors.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(
+            topStart = 24.dp,
+            topEnd = 24.dp,
+        ),
     ) {
         Column(
             modifier = Modifier

@@ -25,8 +25,7 @@ import org.koin.core.annotation.Single
  * - Automatic lookup by `videoUri` on next playback (`findLatestForVideo`)
  * - Listing and deleting individual or multiple saved subtitle files (`listEntries`, `deleteEntries`)
  */
-@Single
-class AiSubtitleCache private constructor(
+class AiSubtitleCache internal constructor(
     private val cacheDir: File,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -34,14 +33,23 @@ class AiSubtitleCache private constructor(
         context: Context,
         @Named(DiQualifiers.IO_DISPATCHER) ioDispatcher: CoroutineDispatcher,
     ) : this(
-        cacheDir = File(context.filesDir, CACHE_DIR_NAME),
+        cacheDir = File(
+            context.filesDir,
+            CACHE_DIR_NAME,
+        ),
         ioDispatcher = ioDispatcher,
     )
 
     private val mutex = Mutex()
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
     private val indexFile: File
-        get() = File(cacheDir, INDEX_FILE_NAME)
+        get() = File(
+            cacheDir,
+            INDEX_FILE_NAME,
+        )
 
     suspend fun get(key: String): File? = withContext(ioDispatcher) {
         val file = fileForKey(key)
@@ -58,11 +66,23 @@ class AiSubtitleCache private constructor(
         withContext(ioDispatcher) {
             if (!cacheDir.exists()) cacheDir.mkdirs()
             val id = keyHash(key)
-            val target = File(cacheDir, "$id.srt")
-            val temp = File(cacheDir, "${target.name}.tmp")
-            temp.writeText(srtContent, Charsets.UTF_8)
+            val target = File(
+                cacheDir,
+                "$id.srt",
+            )
+            val temp = File(
+                cacheDir,
+                "${target.name}.tmp",
+            )
+            temp.writeText(
+                srtContent,
+                Charsets.UTF_8,
+            )
             if (!temp.renameTo(target)) {
-                target.writeText(srtContent, Charsets.UTF_8)
+                target.writeText(
+                    srtContent,
+                    Charsets.UTF_8,
+                )
                 temp.delete()
             }
 
@@ -97,7 +117,10 @@ class AiSubtitleCache private constructor(
                 .filter { it.videoUri == videoUri }
                 .maxByOrNull { it.createdAtMs }
                 ?: return@withContext null
-            val file = File(cacheDir, entry.fileName)
+            val file = File(
+                cacheDir,
+                entry.fileName,
+            )
             file.takeIf { it.exists() && it.length() > 0L }
         }
     }
@@ -108,10 +131,16 @@ class AiSubtitleCache private constructor(
             if (!cacheDir.exists()) return@withContext emptyList()
             val indexed = readIndexLocked()
             val validIndexed = indexed.filter { entry ->
-                val f = File(cacheDir, entry.fileName)
+                val f = File(
+                    cacheDir,
+                    entry.fileName,
+                )
                 f.exists() && f.length() > 0L
             }.map { entry ->
-                val f = File(cacheDir, entry.fileName)
+                val f = File(
+                    cacheDir,
+                    entry.fileName,
+                )
                 entry.copy(sizeBytes = f.length())
             }
             val knownFileNames = validIndexed.map { it.fileName }.toSet()
@@ -142,7 +171,10 @@ class AiSubtitleCache private constructor(
         withContext(ioDispatcher) {
             if (id.isBlank() || !cacheDir.exists()) return@withContext null
             val entry = readIndexLocked().firstOrNull { it.id == id }
-            val file = File(cacheDir, entry?.fileName ?: "$id.srt")
+            val file = File(
+                cacheDir,
+                entry?.fileName ?: "$id.srt",
+            )
             if (file.exists() && file.length() > 0L) file.readText(Charsets.UTF_8) else null
         }
     }
@@ -151,26 +183,38 @@ class AiSubtitleCache private constructor(
      * Shifts all cue timestamps of the latest saved AI subtitle for [videoUri] by [deltaMs]
      * and persists the updated `.srt` atomically.
      */
-    suspend fun shiftLatestForVideo(
-        videoUri: String,
-        deltaMs: Long,
-    ): File? = mutex.withLock {
+    suspend fun shiftLatestForVideo(videoUri: String, deltaMs: Long): File? = mutex.withLock {
         withContext(ioDispatcher) {
             if (videoUri.isBlank() || !cacheDir.exists()) return@withContext null
             val entry = readIndexLocked()
                 .filter { it.videoUri == videoUri }
                 .maxByOrNull { it.createdAtMs }
                 ?: return@withContext null
-            val file = File(cacheDir, entry.fileName)
+            val file = File(
+                cacheDir,
+                entry.fileName,
+            )
             if (!file.exists() || file.length() == 0L) return@withContext null
             val cues = SubtitleParser.parse(file.readText(Charsets.UTF_8))
             if (cues.isEmpty()) return@withContext null
-            val shifted = SubtitleParser.shiftCues(cues, deltaMs)
+            val shifted = SubtitleParser.shiftCues(
+                cues,
+                deltaMs,
+            )
             val updatedSrt = SubtitleParser.formatSrt(shifted)
-            val temp = File(cacheDir, "${file.name}.tmp")
-            temp.writeText(updatedSrt, Charsets.UTF_8)
+            val temp = File(
+                cacheDir,
+                "${file.name}.tmp",
+            )
+            temp.writeText(
+                updatedSrt,
+                Charsets.UTF_8,
+            )
             if (!temp.renameTo(file)) {
-                file.writeText(updatedSrt, Charsets.UTF_8)
+                file.writeText(
+                    updatedSrt,
+                    Charsets.UTF_8,
+                )
                 temp.delete()
             }
             file
@@ -184,11 +228,21 @@ class AiSubtitleCache private constructor(
             val existing = readIndexLocked()
             val toDelete = existing.filter { it.id in ids }
             toDelete.forEach { entry ->
-                runCatching { File(cacheDir, entry.fileName).delete() }
+                runCatching {
+                    File(
+                        cacheDir,
+                        entry.fileName,
+                    ).delete()
+                }
             }
             // Also delete any unindexed .srt matching the id directly
             ids.forEach { id ->
-                runCatching { File(cacheDir, "$id.srt").delete() }
+                runCatching {
+                    File(
+                        cacheDir,
+                        "$id.srt",
+                    ).delete()
+                }
             }
             val remaining = existing.filterNot { it.id in ids }
             writeIndexLocked(remaining)
@@ -224,16 +278,28 @@ class AiSubtitleCache private constructor(
     private fun writeIndexLocked(entries: List<AiSubtitleEntry>) {
         runCatching {
             if (!cacheDir.exists()) cacheDir.mkdirs()
-            val temp = File(cacheDir, "$INDEX_FILE_NAME.tmp")
-            temp.writeText(json.encodeToString(entries), Charsets.UTF_8)
+            val temp = File(
+                cacheDir,
+                "$INDEX_FILE_NAME.tmp",
+            )
+            temp.writeText(
+                json.encodeToString(entries),
+                Charsets.UTF_8,
+            )
             if (!temp.renameTo(indexFile)) {
-                indexFile.writeText(json.encodeToString(entries), Charsets.UTF_8)
+                indexFile.writeText(
+                    json.encodeToString(entries),
+                    Charsets.UTF_8,
+                )
                 temp.delete()
             }
         }
     }
 
-    private fun fileForKey(key: String): File = File(cacheDir, "${keyHash(key)}.srt")
+    private fun fileForKey(key: String): File = File(
+        cacheDir,
+        "${keyHash(key)}.srt",
+    )
 
     private fun keyHash(key: String): String = MessageDigest.getInstance("SHA-256")
         .digest(key.toByteArray(Charsets.UTF_8))
@@ -244,9 +310,10 @@ class AiSubtitleCache private constructor(
         private const val CACHE_DIR_NAME = "ai_subtitles"
         private const val INDEX_FILE_NAME = "index.json"
 
-        fun createForTesting(
-            cacheDir: File,
-            ioDispatcher: CoroutineDispatcher,
-        ): AiSubtitleCache = AiSubtitleCache(cacheDir = cacheDir, ioDispatcher = ioDispatcher)
+        fun createForTesting(cacheDir: File, ioDispatcher: CoroutineDispatcher): AiSubtitleCache =
+            AiSubtitleCache(
+                cacheDir = cacheDir,
+                ioDispatcher = ioDispatcher,
+            )
     }
 }

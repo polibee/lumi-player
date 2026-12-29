@@ -17,10 +17,7 @@ enum class DlnaTransportState {
     UNKNOWN,
 }
 
-data class DlnaPositionInfo(
-    val positionMs: Long = 0L,
-    val durationMs: Long = 0L,
-)
+data class DlnaPositionInfo(val positionMs: Long = 0L, val durationMs: Long = 0L)
 
 data class CastSessionState(
     val isScanning: Boolean = false,

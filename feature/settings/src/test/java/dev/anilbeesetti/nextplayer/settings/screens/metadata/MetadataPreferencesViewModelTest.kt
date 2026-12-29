@@ -45,7 +45,10 @@ class MetadataPreferencesViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-        MetadataConfigDefaults.current = MetadataDefaultConfig(serverUrl = "", token = "")
+        MetadataConfigDefaults.current = MetadataDefaultConfig(
+            serverUrl = "",
+            token = "",
+        )
         tempCacheDir.deleteRecursively()
     }
 
@@ -61,16 +64,34 @@ class MetadataPreferencesViewModelTest {
 
         val state = viewModel.state.value
         assertTrue(state.enabled)
-        assertEquals("https://metadata.example.com", state.serverUrl)
-        assertEquals("prefilled-token", state.token)
-        assertEquals(1, state.providers.size)
+        assertEquals(
+            "https://metadata.example.com",
+            state.serverUrl,
+        )
+        assertEquals(
+            "prefilled-token",
+            state.token,
+        )
+        assertEquals(
+            1,
+            state.providers.size,
+        )
         assertTrue(state.savedMessage)
 
         val stored = preferences.applicationPreferences.value
         assertTrue(stored.metadataEnabled)
-        assertEquals("https://metadata.example.com", stored.metadataServerUrl)
-        assertEquals("prefilled-token", stored.metadataToken)
-        assertEquals(1, stored.metadataProviders.size)
+        assertEquals(
+            "https://metadata.example.com",
+            stored.metadataServerUrl,
+        )
+        assertEquals(
+            "prefilled-token",
+            stored.metadataToken,
+        )
+        assertEquals(
+            1,
+            stored.metadataProviders.size,
+        )
     }
 
     @Test
@@ -92,25 +113,46 @@ class MetadataPreferencesViewModelTest {
 
         val state = viewModel.state.value
         assertFalse(state.enabled)
-        assertEquals("https://old.example.com", state.serverUrl)
-        assertEquals("old-token", state.token)
+        assertEquals(
+            "https://old.example.com",
+            state.serverUrl,
+        )
+        assertEquals(
+            "old-token",
+            state.token,
+        )
 
         val stored = preferences.applicationPreferences.value
-        assertEquals("https://old.example.com", stored.metadataServerUrl)
-        assertEquals("old-token", stored.metadataToken)
+        assertEquals(
+            "https://old.example.com",
+            stored.metadataServerUrl,
+        )
+        assertEquals(
+            "old-token",
+            stored.metadataToken,
+        )
     }
 
     @Test
     fun withoutDefaultsFormStaysEmptyAndDisabled() = runTest(context = dispatcher) {
-        MetadataConfigDefaults.current = MetadataDefaultConfig(serverUrl = "", token = "")
+        MetadataConfigDefaults.current = MetadataDefaultConfig(
+            serverUrl = "",
+            token = "",
+        )
 
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.state.value
         assertFalse(state.enabled)
-        assertEquals("", state.serverUrl)
-        assertEquals("", state.token)
+        assertEquals(
+            "",
+            state.serverUrl,
+        )
+        assertEquals(
+            "",
+            state.token,
+        )
         assertTrue(state.providers.isEmpty())
         assertFalse(state.savedMessage)
     }
@@ -135,14 +177,28 @@ class MetadataPreferencesViewModelTest {
         viewModel.onAction(MetadataAction.SaveDraftProvider)
         advanceUntilIdle()
 
-        assertEquals(1, viewModel.state.value.providers.size)
+        assertEquals(
+            1,
+            viewModel.state.value.providers.size,
+        )
         val saved = viewModel.state.value.providers.first()
-        assertEquals(MetadataProviderType.TMDB, saved.type)
-        assertEquals("TMDB Official", saved.name)
+        assertEquals(
+            MetadataProviderType.TMDB,
+            saved.type,
+        )
+        assertEquals(
+            "TMDB Official",
+            saved.name,
+        )
         assertTrue(saved.enabled)
 
         // Toggle provider off
-        viewModel.onAction(MetadataAction.ToggleProviderEnabled(saved.id, false))
+        viewModel.onAction(
+            MetadataAction.ToggleProviderEnabled(
+                saved.id,
+                false,
+            ),
+        )
         advanceUntilIdle()
         assertFalse(viewModel.state.value.providers.first().enabled)
 

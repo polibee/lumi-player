@@ -13,10 +13,7 @@ interface MetadataRepository {
     suspend fun testProviderConnection(config: MetadataProviderConfig): Result<List<String>>
 
     /** Legacy single-server connection test helper. */
-    suspend fun testConnection(
-        serverUrl: String,
-        token: String,
-    ): Result<List<String>>
+    suspend fun testConnection(serverUrl: String, token: String): Result<List<String>>
 
     /** Searches across all enabled metadata providers (TMDB + Custom REST servers). */
     suspend fun searchAcrossProviders(

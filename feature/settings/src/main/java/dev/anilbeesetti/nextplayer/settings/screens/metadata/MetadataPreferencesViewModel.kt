@@ -6,9 +6,9 @@ import dev.anilbeesetti.nextplayer.core.data.metadata.MetadataRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.MetadataMovieDetail
 import dev.anilbeesetti.nextplayer.core.model.MetadataMovieSummary
-import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderConfig
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderType
+import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import java.util.UUID
 import kotlinx.coroutines.Job
@@ -113,7 +113,10 @@ class MetadataPreferencesViewModel(
 
             is MetadataAction.UpdateAutoCover -> {
                 stateInternal.update {
-                    it.copy(autoCoverEnabled = action.enabled, cacheCleared = false)
+                    it.copy(
+                        autoCoverEnabled = action.enabled,
+                        cacheCleared = false,
+                    )
                 }
                 viewModelScope.launch {
                     preferencesRepository.updateApplicationPreferences {
@@ -220,8 +223,14 @@ class MetadataPreferencesViewModel(
     }
 
     fun buildPosterUrl(summary: MetadataMovieSummary): String? {
-        if (summary.thumbUrl.contains("image.tmdb.org", ignoreCase = true) ||
-            summary.coverUrl.contains("image.tmdb.org", ignoreCase = true)
+        if (summary.thumbUrl.contains(
+                "image.tmdb.org",
+                ignoreCase = true,
+            ) ||
+            summary.coverUrl.contains(
+                "image.tmdb.org",
+                ignoreCase = true,
+            )
         ) {
             return summary.thumbUrl.ifBlank { summary.coverUrl }.ifBlank { null }
         }
@@ -237,8 +246,14 @@ class MetadataPreferencesViewModel(
     }
 
     fun buildBackdropUrl(detail: MetadataMovieDetail): String? {
-        if (detail.bigCoverUrl.contains("image.tmdb.org", ignoreCase = true) ||
-            detail.coverUrl.contains("image.tmdb.org", ignoreCase = true)
+        if (detail.bigCoverUrl.contains(
+                "image.tmdb.org",
+                ignoreCase = true,
+            ) ||
+            detail.coverUrl.contains(
+                "image.tmdb.org",
+                ignoreCase = true,
+            )
         ) {
             return detail.bigCoverUrl.ifBlank { detail.coverUrl }.ifBlank { null }
         }
@@ -271,19 +286,31 @@ class MetadataPreferencesViewModel(
             currentList + cleaned
         }
 
-        persistProviders(updatedList, closeEditor = true, autoEnable = true)
+        persistProviders(
+            updatedList,
+            closeEditor = true,
+            autoEnable = true,
+        )
     }
 
     private fun toggleProviderEnabled(providerId: String, enabled: Boolean) {
         val updatedList = stateInternal.value.providers.map {
             if (it.id == providerId) it.copy(enabled = enabled) else it
         }
-        persistProviders(updatedList, closeEditor = false, autoEnable = false)
+        persistProviders(
+            updatedList,
+            closeEditor = false,
+            autoEnable = false,
+        )
     }
 
     private fun deleteProvider(providerId: String) {
         val updatedList = stateInternal.value.providers.filterNot { it.id == providerId }
-        persistProviders(updatedList, closeEditor = true, autoEnable = false)
+        persistProviders(
+            updatedList,
+            closeEditor = true,
+            autoEnable = false,
+        )
     }
 
     private fun persistProviders(

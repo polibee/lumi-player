@@ -8,6 +8,18 @@
 
 ---
 
+## Screenshots (English)
+
+| More & Overview | Settings & Language | Metadata Providers |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/en/02_more.png" width="240" alt="More Overview" /> | <img src="docs/screenshots/en/03_settings.png" width="240" alt="Settings & Language" /> | <img src="docs/screenshots/en/04_metadata_providers.png" width="240" alt="Metadata Providers" /> |
+
+| AI Subtitles & Translation | About | Media Library |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/en/05_ai_subtitles.png" width="240" alt="AI Subtitles" /> | <img src="docs/screenshots/en/06_about.png" width="240" alt="About Lumi Player" /> | <img src="docs/screenshots/en/01_media.png" width="240" alt="Media Library" /> |
+
+---
+
 ## Key Features
 
 - **Apple HIG Minimalist Light UI**: Clean grouped cards (`#F2F2F7` canvas + `#FFFFFF` surfaces), restrained semantic accents, and narrow-screen-safe responsive layout.

@@ -67,7 +67,12 @@ class DlnaDiscoveryClient(
                     append("ST: $target\r\n")
                     append("\r\n")
                 }.toByteArray(Charsets.US_ASCII)
-                val packet = DatagramPacket(payload, payload.size, group, SSDP_PORT)
+                val packet = DatagramPacket(
+                    payload,
+                    payload.size,
+                    group,
+                    SSDP_PORT,
+                )
                 repeat(2) {
                     runCatching { socket.send(packet) }
                 }
@@ -76,7 +81,10 @@ class DlnaDiscoveryClient(
             val deadline = System.currentTimeMillis() + timeoutMs
             val receiveBuffer = ByteArray(4096)
             while (System.currentTimeMillis() < deadline) {
-                val responsePacket = DatagramPacket(receiveBuffer, receiveBuffer.size)
+                val responsePacket = DatagramPacket(
+                    receiveBuffer,
+                    receiveBuffer.size,
+                )
                 try {
                     socket.receive(responsePacket)
                     val text = String(
@@ -105,7 +113,10 @@ class DlnaDiscoveryClient(
             }
         }.getOrNull() ?: return null
 
-        return parseDeviceXml(locationUrl = locationUrl, xml = xml)
+        return parseDeviceXml(
+            locationUrl = locationUrl,
+            xml = xml,
+        )
     }
 
     private fun acquireMulticastLock(): WifiManager.MulticastLock? {
@@ -131,29 +142,58 @@ class DlnaDiscoveryClient(
         private val SERVICE_BLOCK_REGEX = Regex("(?is)<service\\b[^>]*>(.*?)</service>")
 
         fun defaultOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(4, TimeUnit.SECONDS)
-            .readTimeout(6, TimeUnit.SECONDS)
-            .writeTimeout(4, TimeUnit.SECONDS)
+            .connectTimeout(
+                4,
+                TimeUnit.SECONDS,
+            )
+            .readTimeout(
+                6,
+                TimeUnit.SECONDS,
+            )
+            .writeTimeout(
+                4,
+                TimeUnit.SECONDS,
+            )
             .build()
 
         fun extractLocationHeader(ssdpResponse: String): String? =
             LOCATION_REGEX.find(ssdpResponse)?.groupValues?.getOrNull(1)?.trim()
 
         fun parseDeviceXml(locationUrl: String, xml: String): DlnaDevice? {
-            val urlBase = extractTagValue(xml, "URLBase")?.takeIf { it.isNotBlank() } ?: locationUrl
+            val urlBase = extractTagValue(
+                xml,
+                "URLBase",
+            )?.takeIf { it.isNotBlank() } ?: locationUrl
             var avTransportUrl: String? = null
             var renderingControlUrl: String? = null
 
             for (match in SERVICE_BLOCK_REGEX.findAll(xml)) {
                 val block = match.groupValues[1]
-                val serviceType = extractTagValue(block, "serviceType") ?: continue
-                val controlUrl = extractTagValue(block, "controlURL") ?: continue
-                val resolved = resolveUrl(urlBase, controlUrl) ?: continue
+                val serviceType = extractTagValue(
+                    block,
+                    "serviceType",
+                ) ?: continue
+                val controlUrl = extractTagValue(
+                    block,
+                    "controlURL",
+                ) ?: continue
+                val resolved = resolveUrl(
+                    urlBase,
+                    controlUrl,
+                ) ?: continue
 
-                if (serviceType.contains("AVTransport", ignoreCase = true) && avTransportUrl == null) {
+                if (serviceType.contains(
+                        "AVTransport",
+                        ignoreCase = true,
+                    ) &&
+                    avTransportUrl == null
+                ) {
                     avTransportUrl = resolved
                 } else if (
-                    serviceType.contains("RenderingControl", ignoreCase = true) &&
+                    serviceType.contains(
+                        "RenderingControl",
+                        ignoreCase = true,
+                    ) &&
                     renderingControlUrl == null
                 ) {
                     renderingControlUrl = resolved
@@ -161,12 +201,21 @@ class DlnaDiscoveryClient(
             }
 
             val controlUrl = avTransportUrl ?: return null
-            val friendlyName = extractTagValue(xml, "friendlyName")
+            val friendlyName = extractTagValue(
+                xml,
+                "friendlyName",
+            )
                 ?.takeIf { it.isNotBlank() }
                 ?: runCatching { URI(locationUrl).host }.getOrNull()
                 ?: "DLNA TV"
-            val manufacturer = extractTagValue(xml, "manufacturer").orEmpty()
-            val udn = extractTagValue(xml, "UDN").orEmpty()
+            val manufacturer = extractTagValue(
+                xml,
+                "manufacturer",
+            ).orEmpty()
+            val udn = extractTagValue(
+                xml,
+                "UDN",
+            ).orEmpty()
 
             return DlnaDevice(
                 udn = udn,
@@ -179,7 +228,8 @@ class DlnaDiscoveryClient(
         }
 
         private fun extractTagValue(xml: String, tagName: String): String? {
-            val regex = Regex("(?is)<(?:[a-z0-9_-]+:)?$tagName\\b[^>]*>(.*?)</(?:[a-z0-9_-]+:)?$tagName>")
+            val regex =
+                Regex("(?is)<(?:[a-z0-9_-]+:)?$tagName\\b[^>]*>(.*?)</(?:[a-z0-9_-]+:)?$tagName>")
             return regex.find(xml)?.groupValues?.getOrNull(1)?.trim()
         }
 
@@ -187,10 +237,25 @@ class DlnaDiscoveryClient(
             runCatching { URI(baseUrl).resolve(relativeOrAbsolute.trim()).toString() }.getOrNull()
 
         private fun unescapeXml(input: String): String = input
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&apos;", "'")
+            .replace(
+                "&amp;",
+                "&",
+            )
+            .replace(
+                "&lt;",
+                "<",
+            )
+            .replace(
+                "&gt;",
+                ">",
+            )
+            .replace(
+                "&quot;",
+                "\"",
+            )
+            .replace(
+                "&apos;",
+                "'",
+            )
     }
 }

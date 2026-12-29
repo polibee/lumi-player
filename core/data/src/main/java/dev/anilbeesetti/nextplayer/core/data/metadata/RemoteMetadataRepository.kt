@@ -5,9 +5,9 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.MetadataApiException
 import dev.anilbeesetti.nextplayer.core.model.MetadataMovieDetail
 import dev.anilbeesetti.nextplayer.core.model.MetadataMovieSummary
-import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderConfig
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderType
+import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -48,33 +48,32 @@ class RemoteMetadataRepository(
         config: MetadataProviderConfig,
     ): Result<List<String>> = when (config.type) {
         MetadataProviderType.TMDB -> tmdbClient.testConnection(config)
+
         MetadataProviderType.CUSTOM_REST -> testConnection(
             serverUrl = config.baseUrl,
             token = config.apiKey,
         )
     }
 
-    override suspend fun testConnection(
-        serverUrl: String,
-        token: String,
-    ): Result<List<String>> = withContext(ioDispatcher) {
-        runCatching {
-            val baseUrl = MetadataAuthInterceptor.normalizeBaseUrl(serverUrl)
-                ?: throw IllegalArgumentException("Invalid metadata server URL")
-            val url = "$baseUrl/v1/providers".toHttpUrl()
-            val requestBuilder = Request.Builder().url(url).get()
-            val trimmedToken = token.trim()
-            if (trimmedToken.isNotEmpty()) {
-                requestBuilder.header(
-                    MetadataAuthInterceptor.HEADER_AUTHORIZATION,
-                    "${MetadataAuthInterceptor.BEARER_PREFIX}$trimmedToken",
-                )
-            }
+    override suspend fun testConnection(serverUrl: String, token: String): Result<List<String>> =
+        withContext(ioDispatcher) {
+            runCatching {
+                val baseUrl = MetadataAuthInterceptor.normalizeBaseUrl(serverUrl)
+                    ?: throw IllegalArgumentException("Invalid metadata server URL")
+                val url = "$baseUrl/v1/providers".toHttpUrl()
+                val requestBuilder = Request.Builder().url(url).get()
+                val trimmedToken = token.trim()
+                if (trimmedToken.isNotEmpty()) {
+                    requestBuilder.header(
+                        MetadataAuthInterceptor.HEADER_AUTHORIZATION,
+                        "${MetadataAuthInterceptor.BEARER_PREFIX}$trimmedToken",
+                    )
+                }
 
-            val dataElement = executeAndExtractData(requestBuilder.build())
-            parseProviders(dataElement)
+                val dataElement = executeAndExtractData(requestBuilder.build())
+                parseProviders(dataElement)
+            }
         }
-    }
 
     override suspend fun searchAcrossProviders(
         query: String,
@@ -112,7 +111,7 @@ class RemoteMetadataRepository(
             }
 
             if (aggregated.isEmpty() && lastError != null) {
-                throw lastError!!
+                throw lastError
             }
             aggregated
         }
@@ -126,9 +125,18 @@ class RemoteMetadataRepository(
         runCatching {
             val baseUrl = requireConfiguredBaseUrl()
             val url = "$baseUrl/v1/movies/search".toHttpUrl().newBuilder()
-                .addQueryParameter("q", query.trim())
-                .addQueryParameter("provider", provider.trim())
-                .addQueryParameter("fallback", fallback.toString())
+                .addQueryParameter(
+                    "q",
+                    query.trim(),
+                )
+                .addQueryParameter(
+                    "provider",
+                    provider.trim(),
+                )
+                .addQueryParameter(
+                    "fallback",
+                    fallback.toString(),
+                )
                 .build()
             val request = Request.Builder().url(url).get().build()
             val dataElement = executeAndExtractData(request)
@@ -158,7 +166,10 @@ class RemoteMetadataRepository(
                 id = summary.id,
             )
         }
-        getMovieDetail(provider = summary.provider, id = summary.id)
+        getMovieDetail(
+            provider = summary.provider,
+            id = summary.id,
+        )
     }
 
     override suspend fun getMovieDetail(
@@ -171,11 +182,17 @@ class RemoteMetadataRepository(
             val url = "$baseUrl/v1/movies".toHttpUrl().newBuilder()
                 .addPathSegment(provider)
                 .addPathSegment(id)
-                .addQueryParameter("lazy", lazy.toString())
+                .addQueryParameter(
+                    "lazy",
+                    lazy.toString(),
+                )
                 .build()
             val request = Request.Builder().url(url).get().build()
             val dataElement = executeAndExtractData(request)
-                ?: throw MetadataApiException(404, "Metadata not found")
+                ?: throw MetadataApiException(
+                    404,
+                    "Metadata not found",
+                )
             json.decodeFromJsonElement<MetadataMovieDetail>(dataElement)
         }
     }
@@ -229,8 +246,14 @@ class RemoteMetadataRepository(
         val baseUrl = MetadataAuthInterceptor.normalizeBaseUrl(config.baseUrl)
             ?: throw IllegalArgumentException("Invalid metadata server URL")
         val url = "$baseUrl/v1/movies/search".toHttpUrl().newBuilder()
-            .addQueryParameter("q", query.trim())
-            .addQueryParameter("fallback", "true")
+            .addQueryParameter(
+                "q",
+                query.trim(),
+            )
+            .addQueryParameter(
+                "fallback",
+                "true",
+            )
             .build()
         val builder = Request.Builder().url(url).get()
         if (config.apiKey.isNotBlank()) {
@@ -255,7 +278,10 @@ class RemoteMetadataRepository(
         val url = "$baseUrl/v1/movies".toHttpUrl().newBuilder()
             .addPathSegment(provider)
             .addPathSegment(id)
-            .addQueryParameter("lazy", "true")
+            .addQueryParameter(
+                "lazy",
+                "true",
+            )
             .build()
         val builder = Request.Builder().url(url).get()
         if (config.apiKey.isNotBlank()) {
@@ -265,7 +291,10 @@ class RemoteMetadataRepository(
             )
         }
         val dataElement = executeAndExtractData(builder.build())
-            ?: throw MetadataApiException(404, "Metadata not found")
+            ?: throw MetadataApiException(
+                404,
+                "Metadata not found",
+            )
         json.decodeFromJsonElement<MetadataMovieDetail>(dataElement)
     }
 
@@ -297,7 +326,11 @@ class RemoteMetadataRepository(
         serverBaseUrl: String?,
     ): String? {
         // Direct TMDB or external image URLs don't need custom server proxying.
-        if (!sourceUrl.isNullOrBlank() && sourceUrl.contains("image.tmdb.org", ignoreCase = true)) {
+        if (!sourceUrl.isNullOrBlank() && sourceUrl.contains(
+                "image.tmdb.org",
+                ignoreCase = true,
+            )
+        ) {
             return sourceUrl
         }
         val rawBase = serverBaseUrl
@@ -313,11 +346,20 @@ class RemoteMetadataRepository(
             .addPathSegment(provider)
             .addPathSegment(id)
         if (!sourceUrl.isNullOrBlank()) {
-            builder.addQueryParameter("url", sourceUrl)
+            builder.addQueryParameter(
+                "url",
+                sourceUrl,
+            )
         }
         if (autoCrop) {
-            builder.addQueryParameter("auto", "true")
-            builder.addQueryParameter("quality", "90")
+            builder.addQueryParameter(
+                "auto",
+                "true",
+            )
+            builder.addQueryParameter(
+                "quality",
+                "90",
+            )
         }
         return builder.build().toString()
     }
@@ -341,7 +383,10 @@ class RemoteMetadataRepository(
             if (!response.isSuccessful) {
                 val errorMessage = extractErrorMessage(bodyString)
                     ?: "HTTP ${response.code}: ${response.message}"
-                throw MetadataApiException(response.code, errorMessage)
+                throw MetadataApiException(
+                    response.code,
+                    errorMessage,
+                )
             }
             if (bodyString.isBlank()) return null
 
@@ -351,12 +396,18 @@ class RemoteMetadataRepository(
                 if (errorField is JsonObject) {
                     val msg = errorField["message"]?.jsonPrimitive?.contentOrNull
                     if (!msg.isNullOrBlank()) {
-                        throw MetadataApiException(response.code, msg)
+                        throw MetadataApiException(
+                            response.code,
+                            msg,
+                        )
                     }
                 } else if (errorField is JsonPrimitive && errorField !is JsonNull &&
                     !errorField.contentOrNull.isNullOrBlank()
                 ) {
-                    throw MetadataApiException(response.code, errorField.content)
+                    throw MetadataApiException(
+                        response.code,
+                        errorField.content,
+                    )
                 }
                 if (root.containsKey("data")) {
                     val data = root["data"]

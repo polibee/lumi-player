@@ -13,28 +13,43 @@ import org.mozilla.universalchardet.UniversalDetector
 object SubtitleParser {
 
     private val TIME_RANGE_REGEX = Regex(
-        pattern = """(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}|\d{1,2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}|\d{1,2}:\d{2}[,.]\d{1,3})""",
+        pattern = """(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}|\d{1,2}:\d{2}[,.]\d{1,3})""" +
+            """\s*-->\s*""" +
+            """(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}|\d{1,2}:\d{2}[,.]\d{1,3})""",
     )
 
     fun decodeBytes(bytes: ByteArray): String {
         if (bytes.isEmpty()) return ""
         val detected = runCatching {
             val detector = UniversalDetector(null)
-            detector.handleData(bytes, 0, bytes.size)
+            detector.handleData(
+                bytes,
+                0,
+                bytes.size,
+            )
             detector.dataEnd()
             detector.detectedCharset
         }.getOrNull()
 
         val charset = detected?.let { runCatching { Charset.forName(it) }.getOrNull() }
             ?: Charsets.UTF_8
-        return String(bytes, charset).removePrefix("\uFEFF")
+        return String(
+            bytes,
+            charset,
+        ).removePrefix("\uFEFF")
     }
 
     fun parse(rawContent: String): List<SubtitleCue> {
         val normalized = rawContent
             .removePrefix("\uFEFF")
-            .replace("\r\n", "\n")
-            .replace('\r', '\n')
+            .replace(
+                "\r\n",
+                "\n",
+            )
+            .replace(
+                '\r',
+                '\n',
+            )
         val blocks = normalized.split(Regex("""\n{2,}"""))
         val cues = mutableListOf<SubtitleCue>()
         var nextIndex = 1
@@ -42,8 +57,14 @@ object SubtitleParser {
         for (block in blocks) {
             val lines = block.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
             if (lines.isEmpty()) continue
-            if (lines.first().startsWith("WEBVTT", ignoreCase = true) ||
-                lines.first().startsWith("NOTE", ignoreCase = true)
+            if (lines.first().startsWith(
+                    "WEBVTT",
+                    ignoreCase = true,
+                ) ||
+                lines.first().startsWith(
+                    "NOTE",
+                    ignoreCase = true,
+                )
             ) {
                 continue
             }
@@ -101,15 +122,15 @@ object SubtitleParser {
         }
     }
 
-    fun shiftCues(
-        cues: List<SubtitleCue>,
-        deltaMs: Long,
-    ): List<SubtitleCue> {
+    fun shiftCues(cues: List<SubtitleCue>, deltaMs: Long): List<SubtitleCue> {
         if (deltaMs == 0L) return cues
         return cues.map { cue ->
             val newStart = (cue.startMs + deltaMs).coerceAtLeast(0L)
             val newEnd = (cue.endMs + deltaMs).coerceAtLeast(newStart + 100L)
-            cue.copy(startMs = newStart, endMs = newEnd)
+            cue.copy(
+                startMs = newStart,
+                endMs = newEnd,
+            )
         }
     }
 
@@ -124,8 +145,16 @@ object SubtitleParser {
             val combinedText = if (translated.isBlank() || translated == cue.text.trim()) {
                 cue.text
             } else {
-                val primaryText = if (styled) "<font color=\"#FFFFFF\">$translated</font>" else translated
-                val secondaryText = if (styled) "<font color=\"#BDBDBD\">${cue.text}</font>" else cue.text
+                val primaryText = if (styled) {
+                    "<font color=\"#FFFFFF\">$translated</font>"
+                } else {
+                    translated
+                }
+                val secondaryText = if (styled) {
+                    "<font color=\"#BDBDBD\">${cue.text}</font>"
+                } else {
+                    cue.text
+                }
                 when (mode) {
                     SubtitleBilingualMode.BILINGUAL_TOP_TRANSLATED -> "$primaryText\n$secondaryText"
                     SubtitleBilingualMode.BILINGUAL_TOP_ORIGINAL -> "$secondaryText\n$primaryText"
@@ -138,10 +167,16 @@ object SubtitleParser {
     }
 
     fun parseTimestampMs(raw: String): Long? {
-        val cleaned = raw.trim().replace(',', '.')
+        val cleaned = raw.trim().replace(
+            ',',
+            '.',
+        )
         val mainAndMs = cleaned.split('.')
         val timeParts = mainAndMs[0].split(':')
-        val ms = mainAndMs.getOrNull(1)?.padEnd(3, '0')?.take(3)?.toLongOrNull() ?: 0L
+        val ms = mainAndMs.getOrNull(1)?.padEnd(
+            3,
+            '0',
+        )?.take(3)?.toLongOrNull() ?: 0L
 
         return when (timeParts.size) {
             3 -> {
@@ -167,6 +202,13 @@ object SubtitleParser {
         val minutes = (safe % 3_600_000L) / 60_000L
         val seconds = (safe % 60_000L) / 1_000L
         val ms = safe % 1_000L
-        return String.format(Locale.US, "%02d:%02d:%02d,%03d", hours, minutes, seconds, ms)
+        return String.format(
+            Locale.US,
+            "%02d:%02d:%02d,%03d",
+            hours,
+            minutes,
+            seconds,
+            ms,
+        )
     }
 }

@@ -23,10 +23,7 @@ import org.koin.core.annotation.Single
  */
 @UnstableApi
 @Single
-class CastSessionManager(
-    context: Context,
-    dataSourceFactory: NextDataSourceFactory,
-) {
+class CastSessionManager(context: Context, dataSourceFactory: NextDataSourceFactory) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val httpServer = LocalMediaHttpServer(
         dataSourceFactory = dataSourceFactory,
@@ -46,7 +43,12 @@ class CastSessionManager(
     fun scanDevices() {
         scanJob?.cancel()
         scanJob = scope.launch {
-            stateInternal.update { it.copy(isScanning = true, errorMessage = null) }
+            stateInternal.update {
+                it.copy(
+                    isScanning = true,
+                    errorMessage = null,
+                )
+            }
             val devices = runCatching { discoveryClient.discover() }.getOrDefault(emptyList())
             stateInternal.update {
                 it.copy(
@@ -102,7 +104,10 @@ class CastSessionManager(
                 dlnaController.play(device).getOrThrow()
                 if (initialPositionMs > 3_000L) {
                     delay(600L)
-                    dlnaController.seek(device, initialPositionMs)
+                    dlnaController.seek(
+                        device,
+                        initialPositionMs,
+                    )
                 }
                 val initialVolume = dlnaController.getVolume(device).getOrDefault(50)
                 endpoints to initialVolume
@@ -134,7 +139,8 @@ class CastSessionManager(
                     stateInternal.update {
                         it.copy(
                             isConnectingToTv = false,
-                            errorMessage = error.message ?: "Failed to cast to ${device.friendlyName}",
+                            errorMessage =
+                                error.message ?: "Failed to cast to ${device.friendlyName}",
                         )
                     }
                 },
@@ -170,7 +176,10 @@ class CastSessionManager(
         val clamped = positionMs.coerceAtLeast(0L)
         stateInternal.update { it.copy(positionMs = clamped) }
         scope.launch {
-            dlnaController.seek(device, clamped)
+            dlnaController.seek(
+                device,
+                clamped,
+            )
         }
     }
 
@@ -185,12 +194,18 @@ class CastSessionManager(
 
     fun setVolume(volume: Int) {
         val device = stateInternal.value.activeTvDevice ?: return
-        val clamped = volume.coerceIn(0, 100)
+        val clamped = volume.coerceIn(
+            0,
+            100,
+        )
         stateInternal.update { it.copy(volume = clamped) }
         volumeJob?.cancel()
         volumeJob = scope.launch {
             delay(120L)
-            dlnaController.setVolume(device, clamped)
+            dlnaController.setVolume(
+                device,
+                clamped,
+            )
         }
     }
 

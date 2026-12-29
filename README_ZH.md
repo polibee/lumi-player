@@ -8,6 +8,18 @@
 
 ---
 
+## 界面预览（简体中文）
+
+| 更多与快捷总览 | 设置与多语言切换 | 媒体元数据服务 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/zh/02_more.png" width="240" alt="更多与快捷总览" /> | <img src="docs/screenshots/zh/03_settings.png" width="240" alt="设置与多语言切换" /> | <img src="docs/screenshots/zh/04_metadata_providers.png" width="240" alt="媒体元数据服务" /> |
+
+| AI 字幕与翻译 | 关于页面 | 媒体库主页 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/zh/05_ai_subtitles.png" width="240" alt="AI 字幕与翻译" /> | <img src="docs/screenshots/zh/06_about.png" width="240" alt="关于页面" /> | <img src="docs/screenshots/zh/01_media.png" width="240" alt="媒体库主页" /> |
+
+---
+
 ## 核心特性
 
 - **Apple HIG 极简浅色风设计**：柔和浅灰画布（`#F2F2F7`）搭配纯白圆角分组卡片（`#FFFFFF`），高信息密度与克制留白兼顾，适配 360dp 窄屏。

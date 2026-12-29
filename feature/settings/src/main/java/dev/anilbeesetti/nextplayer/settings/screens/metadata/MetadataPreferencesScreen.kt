@@ -94,7 +94,10 @@ fun MetadataPreferencesScreen(viewModel: MetadataPreferencesViewModel) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class,
+)
 @Composable
 private fun MetadataPreferencesContent(
     state: MetadataUiState,
@@ -134,7 +137,10 @@ private fun MetadataPreferencesContent(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 12.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AppleSegmentedControl(
@@ -166,7 +172,10 @@ private fun MetadataPreferencesContent(
             onDismissRequest = { onAction(MetadataAction.DismissProviderEditor) },
             sheetState = editorSheetState,
             containerColor = appleColors.surface,
-            shape = RoundedCornerShape(topStart = AppleRadii.Sheet, topEnd = AppleRadii.Sheet),
+            shape = RoundedCornerShape(
+                topStart = AppleRadii.Sheet,
+                topEnd = AppleRadii.Sheet,
+            ),
         ) {
             ProviderEditorSheet(
                 draft = draft,
@@ -186,7 +195,10 @@ private fun MetadataPreferencesContent(
             onDismissRequest = { onAction(MetadataAction.DismissMovieDetail) },
             sheetState = sheetState,
             containerColor = appleColors.surface,
-            shape = RoundedCornerShape(topStart = AppleRadii.Sheet, topEnd = AppleRadii.Sheet),
+            shape = RoundedCornerShape(
+                topStart = AppleRadii.Sheet,
+                topEnd = AppleRadii.Sheet,
+            ),
         ) {
             MetadataDetailSheetContent(
                 detail = detail,
@@ -199,10 +211,7 @@ private fun MetadataPreferencesContent(
 }
 
 @Composable
-private fun MetadataProvidersTab(
-    state: MetadataUiState,
-    onAction: (MetadataAction) -> Unit,
-) {
+private fun MetadataProvidersTab(state: MetadataUiState, onAction: (MetadataAction) -> Unit) {
     val appleColors = AppleTheme.colors
 
     AppleInsetGroupedSection {
@@ -298,7 +307,12 @@ private fun MetadataProvidersTab(
                             NextSwitch(
                                 checked = provider.enabled,
                                 onCheckedChange = {
-                                    onAction(MetadataAction.ToggleProviderEnabled(provider.id, it))
+                                    onAction(
+                                        MetadataAction.ToggleProviderEnabled(
+                                            provider.id,
+                                            it,
+                                        ),
+                                    )
                                 },
                             )
                         }
@@ -321,7 +335,9 @@ private fun MetadataProvidersTab(
         )
         ApplePrimaryButton(
             text = stringResource(R.string.metadata_add_custom),
-            onClick = { onAction(MetadataAction.OpenAddProvider(MetadataProviderType.CUSTOM_REST)) },
+            onClick = {
+                onAction(MetadataAction.OpenAddProvider(MetadataProviderType.CUSTOM_REST))
+            },
             style = AppleButtonStyle.Neutral,
             leadingIcon = NextIcons.Add,
             modifier = Modifier.weight(1f),
@@ -342,7 +358,10 @@ private fun ProviderEditorSheet(
     val appleColors = AppleTheme.colors
     var showSecret by remember { mutableStateOf(false) }
     val isTmdb = draft.type == MetadataProviderType.TMDB
-    val isPlainHttp = draft.baseUrl.trim().startsWith("http://", ignoreCase = true)
+    val isPlainHttp = draft.baseUrl.trim().startsWith(
+        "http://",
+        ignoreCase = true,
+    )
 
     Column(
         modifier = Modifier
@@ -422,7 +441,11 @@ private fun ProviderEditorSheet(
             trailingIcon = {
                 IconButton(onClick = { showSecret = !showSecret }) {
                     Icon(
-                        imageVector = if (showSecret) NextIcons.VisibilityOff else NextIcons.Visibility,
+                        imageVector = if (showSecret) {
+                            NextIcons.VisibilityOff
+                        } else {
+                            NextIcons.Visibility
+                        },
                         contentDescription = null,
                         tint = appleColors.tertiaryLabel,
                     )
@@ -494,7 +517,9 @@ private fun ProviderEditorSheet(
 
             is MetadataConnectionState.Connected -> {
                 ApplePillBadge(
-                    text = "${stringResource(R.string.metadata_connected)} (${connectionStatus.providers.size})",
+                    text = "${stringResource(
+                        R.string.metadata_connected,
+                    )} (${connectionStatus.providers.size})",
                     tone = AppleBadgeTone.Green,
                     showDot = true,
                 )
@@ -588,7 +613,9 @@ private fun MetadataSearchTab(
                 text = stringResource(R.string.metadata_search_action),
                 onClick = { onAction(MetadataAction.SearchMovies) },
                 compact = true,
-                enabled = state.searchQuery.isNotBlank() && hasEnabledProvider && !state.isSearching,
+                enabled = state.searchQuery.isNotBlank() &&
+                    hasEnabledProvider &&
+                    !state.isSearching,
             )
         }
     }
@@ -643,7 +670,12 @@ private fun MetadataSearchTab(
 
         else -> {
             state.searchResults.forEach { movie ->
-                val posterUrl = remember(movie.provider, movie.id, movie.thumbUrl, movie.coverUrl) {
+                val posterUrl = remember(
+                    movie.provider,
+                    movie.id,
+                    movie.thumbUrl,
+                    movie.coverUrl,
+                ) {
                     posterUrlFor(movie)
                 }
                 AppleCard(
@@ -712,7 +744,11 @@ private fun MetadataSearchTab(
                                 }
                                 if (movie.score > 0.0) {
                                     ApplePillBadge(
-                                        text = String.format(Locale.US, "%.1f", movie.score),
+                                        text = String.format(
+                                            Locale.US,
+                                            "%.1f",
+                                            movie.score,
+                                        ),
                                         tone = AppleBadgeTone.Green,
                                     )
                                 }
@@ -779,10 +815,16 @@ private fun MetadataDetailSheetContent(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (detail.provider.isNotBlank()) {
-                    ApplePillBadge(text = detail.provider, tone = AppleBadgeTone.Teal)
+                    ApplePillBadge(
+                        text = detail.provider,
+                        tone = AppleBadgeTone.Teal,
+                    )
                 }
                 if (detail.number.isNotBlank()) {
-                    ApplePillBadge(text = detail.number, tone = AppleBadgeTone.Blue)
+                    ApplePillBadge(
+                        text = detail.number,
+                        tone = AppleBadgeTone.Blue,
+                    )
                 }
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -812,7 +854,10 @@ private fun MetadataDetailSheetContent(
                 add(
                     AppleMetricItem(
                         label = stringResource(R.string.metadata_runtime),
-                        value = stringResource(R.string.metadata_runtime_minutes, detail.runtime),
+                        value = stringResource(
+                            R.string.metadata_runtime_minutes,
+                            detail.runtime,
+                        ),
                     ),
                 )
             }
@@ -820,7 +865,11 @@ private fun MetadataDetailSheetContent(
                 add(
                     AppleMetricItem(
                         label = "Score",
-                        value = String.format(Locale.US, "%.1f", detail.score),
+                        value = String.format(
+                            Locale.US,
+                            "%.1f",
+                            detail.score,
+                        ),
                         valueColor = appleColors.green,
                     ),
                 )
@@ -842,7 +891,10 @@ private fun MetadataDetailSheetContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     detail.actors.forEach { actor ->
-                        ApplePillBadge(text = actor, tone = AppleBadgeTone.Purple)
+                        ApplePillBadge(
+                            text = actor,
+                            tone = AppleBadgeTone.Purple,
+                        )
                     }
                 }
             }
@@ -860,7 +912,10 @@ private fun MetadataDetailSheetContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     detail.genres.take(12).forEach { genre ->
-                        ApplePillBadge(text = genre, tone = AppleBadgeTone.Neutral)
+                        ApplePillBadge(
+                            text = genre,
+                            tone = AppleBadgeTone.Neutral,
+                        )
                     }
                 }
             }

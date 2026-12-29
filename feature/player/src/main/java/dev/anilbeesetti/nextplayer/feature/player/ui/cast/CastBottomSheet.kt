@@ -95,7 +95,10 @@ fun CastBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = appleColors.bg,
-        shape = RoundedCornerShape(topStart = AppleRadii.Sheet, topEnd = AppleRadii.Sheet),
+        shape = RoundedCornerShape(
+            topStart = AppleRadii.Sheet,
+            topEnd = AppleRadii.Sheet,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -340,7 +343,12 @@ private fun PcCastTab(
             ) {
                 ApplePrimaryButton(
                     text = stringResource(R.string.cast_copy_watch_url),
-                    onClick = { copyToClipboard(context, endpoints.watchUrl) },
+                    onClick = {
+                        copyToClipboard(
+                            context,
+                            endpoints.watchUrl,
+                        )
+                    },
                     style = AppleButtonStyle.Blue,
                     compact = true,
                     leadingIcon = NextIcons.Copy,
@@ -348,7 +356,12 @@ private fun PcCastTab(
                 )
                 ApplePrimaryButton(
                     text = stringResource(R.string.cast_copy_stream_url),
-                    onClick = { copyToClipboard(context, endpoints.streamUrl) },
+                    onClick = {
+                        copyToClipboard(
+                            context,
+                            endpoints.streamUrl,
+                        )
+                    },
                     style = AppleButtonStyle.Neutral,
                     compact = true,
                     leadingIcon = NextIcons.Link,
@@ -368,10 +381,7 @@ private fun PcCastTab(
 }
 
 @Composable
-private fun UrlPreviewBox(
-    label: String,
-    url: String,
-) {
+private fun UrlPreviewBox(label: String, url: String) {
     val appleColors = AppleTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -384,7 +394,10 @@ private fun UrlPreviewBox(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(appleColors.bg)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 9.dp,
+                ),
         ) {
             Text(
                 text = url,
@@ -417,7 +430,10 @@ private fun DlnaRemotePanel(
     val sliderValue = if (isScrubbing) {
         scrubPosition
     } else {
-        (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+        (state.positionMs.toFloat() / duration.toFloat()).coerceIn(
+            0f,
+            1f,
+        )
     }
 
     AppleCard(
@@ -426,7 +442,10 @@ private fun DlnaRemotePanel(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = stringResource(R.string.cast_connected_to, device.friendlyName),
+                text = stringResource(
+                    R.string.cast_connected_to,
+                    device.friendlyName,
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = appleColors.blue,
             )
@@ -555,6 +574,15 @@ private fun DlnaRemotePanel(
 
 private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-    clipboard?.setPrimaryClip(ClipData.newPlainText("Lumi Player Cast", text))
-    Toast.makeText(context, context.getString(R.string.cast_copied), Toast.LENGTH_SHORT).show()
+    clipboard?.setPrimaryClip(
+        ClipData.newPlainText(
+            "Lumi Player Cast",
+            text,
+        ),
+    )
+    Toast.makeText(
+        context,
+        context.getString(R.string.cast_copied),
+        Toast.LENGTH_SHORT,
+    ).show()
 }

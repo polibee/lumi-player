@@ -11,11 +11,22 @@ val localProperties = Properties().apply {
 fun metadataConfig(name: String, envName: String): String =
     (localProperties.getProperty(name) ?: System.getenv(envName) ?: "").trim()
 
-fun String.asBuildConfigString(): String =
-    "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+fun String.asBuildConfigString(): String = "\"" + replace(
+    "\\",
+    "\\\\",
+).replace(
+    "\"",
+    "\\\"",
+) + "\""
 
-val metadataDefaultServerUrl = metadataConfig("metadata.server.url", "METADATA_SERVER_URL")
-val metadataDefaultToken = metadataConfig("metadata.token", "METADATA_TOKEN")
+val metadataDefaultServerUrl = metadataConfig(
+    "metadata.server.url",
+    "METADATA_SERVER_URL",
+)
+val metadataDefaultToken = metadataConfig(
+    "metadata.token",
+    "METADATA_TOKEN",
+)
 
 plugins {
     alias(libs.plugins.androidLibrary)
@@ -73,6 +84,7 @@ dependencies {
     implementation(project(":core:media"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.biometric)
     implementation(libs.kotlinx.serialization.json)
 

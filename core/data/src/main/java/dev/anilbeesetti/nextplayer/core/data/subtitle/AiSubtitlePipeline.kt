@@ -89,7 +89,10 @@ class AiSubtitlePipeline(
                 }
 
                 subtitleCache.get(cacheKey)?.let { cachedFile ->
-                    finishWithFile(Uri.fromFile(cachedFile), onCompleted)
+                    finishWithFile(
+                        Uri.fromFile(cachedFile),
+                        onCompleted,
+                    )
                     return@launch
                 }
 
@@ -131,7 +134,10 @@ class AiSubtitlePipeline(
                     videoTitle = videoTitle,
                     kind = AiSubtitleKind.TRANSLATED,
                 )
-                finishWithFile(Uri.fromFile(savedFile), onCompleted)
+                finishWithFile(
+                    Uri.fromFile(savedFile),
+                    onCompleted,
+                )
             } catch (e: CancellationException) {
                 stateInternal.value = AiSubtitleTaskState()
                 throw e
@@ -151,17 +157,31 @@ class AiSubtitlePipeline(
     ) {
         activeJob?.cancel()
         activeJob = scope.launch {
-            val extractedChunks = mutableListOf<dev.anilbeesetti.nextplayer.core.media.subtitle.ExtractedAudioChunk>()
+            val extractedChunks =
+                mutableListOf<dev.anilbeesetti.nextplayer.core.media.subtitle.ExtractedAudioChunk>()
             try {
                 val scheme = videoUri.scheme.orEmpty()
-                val supportedScheme = scheme.equals("content", ignoreCase = true) ||
-                    scheme.equals("file", ignoreCase = true) ||
-                    scheme.equals("http", ignoreCase = true) ||
-                    scheme.equals("https", ignoreCase = true)
+                val supportedScheme = scheme.equals(
+                    "content",
+                    ignoreCase = true,
+                ) ||
+                    scheme.equals(
+                        "file",
+                        ignoreCase = true,
+                    ) ||
+                    scheme.equals(
+                        "http",
+                        ignoreCase = true,
+                    ) ||
+                    scheme.equals(
+                        "https",
+                        ignoreCase = true,
+                    )
                 if (!supportedScheme) {
                     stateInternal.value = AiSubtitleTaskState(
                         stage = AiSubtitleStage.ERROR,
-                        errorMessage = "ASR speech-to-subtitle supports local files and HTTP/HTTPS/WebDAV streams",
+                        errorMessage = "ASR speech-to-subtitle supports local files " +
+                            "and HTTP/HTTPS/WebDAV streams",
                     )
                     return@launch
                 }
@@ -178,7 +198,9 @@ class AiSubtitlePipeline(
 
                 val shouldAutoTranslate = prefs.aiAsrAutoTranslate &&
                     prefs.aiTranslateBaseUrl.isNotBlank()
-                val profileSignature = activeProfiles.joinToString(",") { "${it.baseUrl}:${it.model}" }
+                val profileSignature = activeProfiles.joinToString(",") {
+                    "${it.baseUrl}:${it.model}"
+                }
                 val cacheKey = buildString {
                     append("asr|")
                     append(videoUri)
@@ -197,7 +219,10 @@ class AiSubtitlePipeline(
                 }
 
                 subtitleCache.get(cacheKey)?.let { cachedFile ->
-                    finishWithFile(Uri.fromFile(cachedFile), onCompleted)
+                    finishWithFile(
+                        Uri.fromFile(cachedFile),
+                        onCompleted,
+                    )
                     return@launch
                 }
 
@@ -285,9 +310,16 @@ class AiSubtitlePipeline(
                     srtContent = finalSrt,
                     videoUri = videoUri.toString(),
                     videoTitle = videoTitle,
-                    kind = if (shouldAutoTranslate) AiSubtitleKind.TRANSLATED else AiSubtitleKind.ASR,
+                    kind = if (shouldAutoTranslate) {
+                        AiSubtitleKind.TRANSLATED
+                    } else {
+                        AiSubtitleKind.ASR
+                    },
                 )
-                finishWithFile(Uri.fromFile(savedFile), onCompleted)
+                finishWithFile(
+                    Uri.fromFile(savedFile),
+                    onCompleted,
+                )
             } catch (e: CancellationException) {
                 stateInternal.value = AiSubtitleTaskState()
                 throw e

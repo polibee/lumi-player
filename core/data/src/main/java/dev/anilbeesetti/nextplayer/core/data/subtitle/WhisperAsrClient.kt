@@ -20,7 +20,7 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
 /**
- * OpenAI-compatible Whisper ASR client (`POST /v1/audio/transcriptions` with `response_format=srt`).
+ * OpenAI-compatible Whisper ASR client (`POST /v1/audio/transcriptions` with `response_format=srt`)
  *
  * Compatible with Groq Whisper (`whisper-large-v3-turbo`), self-hosted Faster-Whisper / Speaches
  * (with Bearer Token), and OpenAI Whisper API.
@@ -31,32 +31,46 @@ class WhisperAsrClient(
     @Named(DiQualifiers.IO_DISPATCHER) private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val client = okHttpClient.newBuilder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(180, TimeUnit.SECONDS)
-        .writeTimeout(120, TimeUnit.SECONDS)
+        .connectTimeout(
+            20,
+            TimeUnit.SECONDS,
+        )
+        .readTimeout(
+            180,
+            TimeUnit.SECONDS,
+        )
+        .writeTimeout(
+            120,
+            TimeUnit.SECONDS,
+        )
         .build()
 
-    suspend fun testConnection(
-        baseUrl: String,
-        apiKey: String,
-    ): Result<String> = withContext(ioDispatcher) {
-        runCatching {
-            val modelsUrl = resolveModelsUrl(baseUrl)
-            val builder = Request.Builder().url(modelsUrl).get()
-            if (apiKey.isNotBlank()) {
-                builder.header("Authorization", "Bearer ${apiKey.trim()}")
-            }
-            client.newCall(builder.build()).execute().use { response ->
-                if (response.code == 401) {
-                    throw IllegalStateException("Unauthorized (401) — check API Key / Bearer Token")
+    suspend fun testConnection(baseUrl: String, apiKey: String): Result<String> =
+        withContext(ioDispatcher) {
+            runCatching {
+                val modelsUrl = resolveModelsUrl(baseUrl)
+                val builder = Request.Builder().url(modelsUrl).get()
+                if (apiKey.isNotBlank()) {
+                    builder.header(
+                        "Authorization",
+                        "Bearer ${apiKey.trim()}",
+                    )
                 }
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("ASR server HTTP ${response.code}: ${response.message}")
+                client.newCall(builder.build()).execute().use { response ->
+                    if (response.code == 401) {
+                        throw IllegalStateException(
+                            "Unauthorized (401) — check API Key / Bearer Token",
+                        )
+                    }
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException(
+                            "ASR server HTTP ${response.code}: ${response.message}",
+                        )
+                    }
+                    "HTTP ${response.code} OK"
                 }
-                "HTTP ${response.code} OK"
             }
         }
-    }
 
     suspend fun transcribeWavToCues(
         wavFile: File,
@@ -74,11 +88,20 @@ class WhisperAsrClient(
                     filename = wavFile.name,
                     body = wavFile.asRequestBody(WAV_MEDIA_TYPE),
                 )
-                .addFormDataPart("model", model.trim().ifBlank { "whisper-large-v3-turbo" })
-                .addFormDataPart("response_format", "srt")
+                .addFormDataPart(
+                    "model",
+                    model.trim().ifBlank { "whisper-large-v3-turbo" },
+                )
+                .addFormDataPart(
+                    "response_format",
+                    "srt",
+                )
                 .apply {
                     if (language.isNotBlank()) {
-                        addFormDataPart("language", language.trim())
+                        addFormDataPart(
+                            "language",
+                            language.trim(),
+                        )
                     }
                 }
                 .build()
@@ -87,32 +110,45 @@ class WhisperAsrClient(
                 .url(endpoint)
                 .post(multipart)
             if (apiKey.isNotBlank()) {
-                requestBuilder.header("Authorization", "Bearer ${apiKey.trim()}")
+                requestBuilder.header(
+                    "Authorization",
+                    "Bearer ${apiKey.trim()}",
+                )
             }
 
             client.newCall(requestBuilder.build()).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (response.code == 401) {
-                    throw IllegalStateException("Unauthorized (401) — check ASR API Key / Bearer Token")
+                    throw IllegalStateException(
+                        "Unauthorized (401) — check ASR API Key / Bearer Token",
+                    )
                 }
                 if (!response.isSuccessful) {
                     throw IllegalStateException("ASR HTTP ${response.code}: ${body.take(240)}")
                 }
                 val estimatedDurationMs = estimateWavDurationMs(wavFile)
-                parseTranscriptionResponse(body = body, fallbackDurationMs = estimatedDurationMs)
+                parseTranscriptionResponse(
+                    body = body,
+                    fallbackDurationMs = estimatedDurationMs,
+                )
             }
         }.onFailure { if (it is CancellationException) throw it }
     }
 
     companion object {
         private val WAV_MEDIA_TYPE = "audio/wav".toMediaType()
-        private val lenientJson = Json { ignoreUnknownKeys = true; isLenient = true }
+        private val lenientJson = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
         private val SENTENCE_SPLIT_REGEX = Regex("""(?<=[。！？!?.\n])\s*""")
         private const val WAV_HEADER_BYTES = 44L
         private const val BYTES_PER_SECOND_16K_MONO_16BIT = 32_000L
 
         internal fun estimateWavDurationMs(wavFile: File): Long {
-            val pcmBytes = (wavFile.length() - WAV_HEADER_BYTES).coerceAtLeast(BYTES_PER_SECOND_16K_MONO_16BIT)
+            val pcmBytes = (wavFile.length() - WAV_HEADER_BYTES).coerceAtLeast(
+                BYTES_PER_SECOND_16K_MONO_16BIT,
+            )
             return (pcmBytes * 1000L) / BYTES_PER_SECOND_16K_MONO_16BIT
         }
 
@@ -184,8 +220,16 @@ class WhisperAsrClient(
         fun resolveTranscriptionsUrl(rawBaseUrl: String): String {
             val normalized = normalizeBase(rawBaseUrl)
             return when {
-                normalized.endsWith("/audio/transcriptions", ignoreCase = true) -> normalized
-                normalized.endsWith("/v1", ignoreCase = true) -> "$normalized/audio/transcriptions"
+                normalized.endsWith(
+                    "/audio/transcriptions",
+                    ignoreCase = true,
+                ) -> normalized
+
+                normalized.endsWith(
+                    "/v1",
+                    ignoreCase = true,
+                ) -> "$normalized/audio/transcriptions"
+
                 else -> "$normalized/v1/audio/transcriptions"
             }
         }
@@ -193,10 +237,17 @@ class WhisperAsrClient(
         fun resolveModelsUrl(rawBaseUrl: String): String {
             val normalized = normalizeBase(rawBaseUrl)
             return when {
-                normalized.endsWith("/audio/transcriptions", ignoreCase = true) ->
+                normalized.endsWith(
+                    "/audio/transcriptions",
+                    ignoreCase = true,
+                ) ->
                     normalized.removeSuffix("/audio/transcriptions") + "/models"
 
-                normalized.endsWith("/v1", ignoreCase = true) -> "$normalized/models"
+                normalized.endsWith(
+                    "/v1",
+                    ignoreCase = true,
+                ) -> "$normalized/models"
+
                 else -> "$normalized/v1/models"
             }
         }
@@ -205,8 +256,14 @@ class WhisperAsrClient(
             val trimmed = rawBaseUrl.trim().trimEnd('/')
             require(trimmed.isNotBlank()) { "ASR Base URL is not configured" }
             return if (
-                trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true)
+                trimmed.startsWith(
+                    "http://",
+                    ignoreCase = true,
+                ) ||
+                trimmed.startsWith(
+                    "https://",
+                    ignoreCase = true,
+                )
             ) {
                 trimmed
             } else {

@@ -44,12 +44,30 @@ class AiSubtitleTest {
         """.trimIndent()
 
         val cues = SubtitleParser.parse(vtt)
-        assertEquals(2, cues.size)
-        assertEquals(1200L, cues[0].startMs)
-        assertEquals(3500L, cues[0].endMs)
-        assertEquals("Hello world", cues[0].text)
-        assertEquals(5000L, cues[1].startMs)
-        assertEquals("Line one\nLine two", cues[1].text)
+        assertEquals(
+            2,
+            cues.size,
+        )
+        assertEquals(
+            1200L,
+            cues[0].startMs,
+        )
+        assertEquals(
+            3500L,
+            cues[0].endMs,
+        )
+        assertEquals(
+            "Hello world",
+            cues[0].text,
+        )
+        assertEquals(
+            5000L,
+            cues[1].startMs,
+        )
+        assertEquals(
+            "Line one\nLine two",
+            cues[1].text,
+        )
 
         val bilingual = SubtitleParser.formatBilingualSrt(
             cues = cues,
@@ -63,8 +81,22 @@ class AiSubtitleTest {
 
     @Test
     fun shiftAndMergeStitchesChunksWithOffsets() {
-        val chunk1 = listOf(SubtitleCue(1, 1000L, 2000L, "First"))
-        val chunk2 = listOf(SubtitleCue(1, 500L, 1500L, "Second"))
+        val chunk1 = listOf(
+            SubtitleCue(
+                1,
+                1000L,
+                2000L,
+                "First",
+            ),
+        )
+        val chunk2 = listOf(
+            SubtitleCue(
+                1,
+                500L,
+                1500L,
+                "Second",
+            ),
+        )
 
         val merged = SubtitleParser.shiftAndMerge(
             listOf(
@@ -72,11 +104,26 @@ class AiSubtitleTest {
                 600_000L to chunk2,
             ),
         )
-        assertEquals(2, merged.size)
-        assertEquals(1, merged[0].index)
-        assertEquals(2, merged[1].index)
-        assertEquals(600_500L, merged[1].startMs)
-        assertEquals(601_500L, merged[1].endMs)
+        assertEquals(
+            2,
+            merged.size,
+        )
+        assertEquals(
+            1,
+            merged[0].index,
+        )
+        assertEquals(
+            2,
+            merged[1].index,
+        )
+        assertEquals(
+            600_500L,
+            merged[1].startMs,
+        )
+        assertEquals(
+            601_500L,
+            merged[1].endMs,
+        )
     }
 
     @Test
@@ -87,8 +134,14 @@ class AiSubtitleTest {
             ```
         """.trimIndent()
         val map = AiSubtitleTranslator.parseTranslationJson(raw)
-        assertEquals("你好", map[1])
-        assertEquals("再见", map[2])
+        assertEquals(
+            "你好",
+            map[1],
+        )
+        assertEquals(
+            "再见",
+            map[2],
+        )
     }
 
     @Test
@@ -118,18 +171,34 @@ class AiSubtitleTest {
 
         val baseUrl = server.url("/v1").toString().trimEnd('/')
         val res = translator.translateCues(
-            cues = listOf(SubtitleCue(1, 0L, 2000L, "Good morning")),
+            cues = listOf(
+                SubtitleCue(
+                    1,
+                    0L,
+                    2000L,
+                    "Good morning",
+                ),
+            ),
             baseUrl = baseUrl,
             apiKey = "sk-test-key",
             model = "deepseek-chat",
             targetLanguage = "Simplified Chinese",
         )
         assertTrue(res.isSuccess)
-        assertEquals("早上好", res.getOrThrow()[1])
+        assertEquals(
+            "早上好",
+            res.getOrThrow()[1],
+        )
 
         val recorded = server.takeRequest()
-        assertEquals("/v1/chat/completions", recorded.path)
-        assertEquals("Bearer sk-test-key", recorded.getHeader("Authorization"))
+        assertEquals(
+            "/v1/chat/completions",
+            recorded.path,
+        )
+        assertEquals(
+            "Bearer sk-test-key",
+            recorded.getHeader("Authorization"),
+        )
     }
 
     @Test
@@ -139,7 +208,10 @@ class AiSubtitleTest {
             okHttpClient = OkHttpClient(),
             ioDispatcher = dispatcher,
         )
-        val tempWav = Files.createTempFile("asr_test", ".wav").toFile()
+        val tempWav = Files.createTempFile(
+            "asr_test",
+            ".wav",
+        ).toFile()
         tempWav.writeBytes(ByteArray(64))
 
         try {
@@ -165,12 +237,24 @@ class AiSubtitleTest {
             )
             assertTrue(res.isSuccess)
             val cues = res.getOrThrow()
-            assertEquals(1, cues.size)
-            assertEquals("こんにちは", cues.first().text)
+            assertEquals(
+                1,
+                cues.size,
+            )
+            assertEquals(
+                "こんにちは",
+                cues.first().text,
+            )
 
             val recorded = server.takeRequest()
-            assertEquals("/openai/v1/audio/transcriptions", recorded.path)
-            assertEquals("Bearer gsk-secret", recorded.getHeader("Authorization"))
+            assertEquals(
+                "/openai/v1/audio/transcriptions",
+                recorded.path,
+            )
+            assertEquals(
+                "Bearer gsk-secret",
+                recorded.getHeader("Authorization"),
+            )
         } finally {
             tempWav.delete()
         }
@@ -182,11 +266,26 @@ class AiSubtitleTest {
             body = """{"text": "First sentence. Second sentence!"}""",
             fallbackDurationMs = 15_000L,
         )
-        assertEquals(2, cues.size)
-        assertEquals("First sentence.", cues[0].text)
-        assertEquals("Second sentence!", cues[1].text)
-        assertEquals(0L, cues[0].startMs)
-        assertEquals(15_000L, cues[1].endMs)
+        assertEquals(
+            2,
+            cues.size,
+        )
+        assertEquals(
+            "First sentence.",
+            cues[0].text,
+        )
+        assertEquals(
+            "Second sentence!",
+            cues[1].text,
+        )
+        assertEquals(
+            0L,
+            cues[0].startMs,
+        )
+        assertEquals(
+            15_000L,
+            cues[1].endMs,
+        )
     }
 
     @Test
@@ -194,7 +293,10 @@ class AiSubtitleTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val tempDir = Files.createTempDirectory("ai_sub_cache_test").toFile()
         try {
-            val cache = AiSubtitleCache.createForTesting(tempDir, dispatcher)
+            val cache = AiSubtitleCache.createForTesting(
+                tempDir,
+                dispatcher,
+            )
             cache.put(
                 key = "k1",
                 srtContent = "1\n00:00:00,000 --> 00:00:01,000\nHello\n",
@@ -212,11 +314,20 @@ class AiSubtitleTest {
             assertTrue(found != null && found.exists())
 
             val entries = cache.listEntries()
-            assertEquals(2, entries.size)
+            assertEquals(
+                2,
+                entries.size,
+            )
 
             cache.deleteEntries(setOf(entries.first { it.videoTitle == "Movie A" }.id))
-            assertEquals(1, cache.listEntries().size)
-            assertEquals(null, cache.findLatestForVideo("content://media/video/1"))
+            assertEquals(
+                1,
+                cache.listEntries().size,
+            )
+            assertEquals(
+                null,
+                cache.findLatestForVideo("content://media/video/1"),
+            )
         } finally {
             tempDir.deleteRecursively()
         }
@@ -224,13 +335,35 @@ class AiSubtitleTest {
 
     @Test
     fun shiftCuesAndStyledBilingualFormattingWorkCorrectly() {
-        val cues = listOf(SubtitleCue(1, 1000L, 3000L, "Hello"))
-        val shiftedForward = SubtitleParser.shiftCues(cues, 500L)
-        assertEquals(1500L, shiftedForward.first().startMs)
-        assertEquals(3500L, shiftedForward.first().endMs)
+        val cues = listOf(
+            SubtitleCue(
+                1,
+                1000L,
+                3000L,
+                "Hello",
+            ),
+        )
+        val shiftedForward = SubtitleParser.shiftCues(
+            cues,
+            500L,
+        )
+        assertEquals(
+            1500L,
+            shiftedForward.first().startMs,
+        )
+        assertEquals(
+            3500L,
+            shiftedForward.first().endMs,
+        )
 
-        val shiftedBack = SubtitleParser.shiftCues(cues, -2000L)
-        assertEquals(0L, shiftedBack.first().startMs)
+        val shiftedBack = SubtitleParser.shiftCues(
+            cues,
+            -2000L,
+        )
+        assertEquals(
+            0L,
+            shiftedBack.first().startMs,
+        )
 
         val styled = SubtitleParser.formatBilingualSrt(
             cues = cues,

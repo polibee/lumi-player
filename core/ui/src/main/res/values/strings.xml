@@ -644,7 +644,7 @@
     <string name="metadata_provider">Source</string>
     <string name="metadata_server_section">Metadata Sources</string>
     <string name="metadata_add_tmdb">Add TMDB</string>
-    <string name="metadata_add_custom">Add Custom Server</string>
+    <string name="metadata_add_custom">Custom Server</string>
     <string name="metadata_provider_name">Display Name</string>
     <string name="metadata_provider_type_tmdb">TMDB (Official)</string>
     <string name="metadata_provider_type_custom">Custom REST API</string>
@@ -745,6 +745,25 @@
     <string name="privacy_disguise_lock_title">Disguised lock screen</string>
     <string name="privacy_disguise_lock_desc">Show a minimalist calculator-style cover on the biometric lock screen</string>
     <string name="privacy_disguise_unlock_hint">Tap = to unlock</string>
+    <string name="app_language_section">Language</string>
+    <string name="app_language_system">System</string>
+    <string name="app_language_zh">简体中文</string>
+    <string name="app_language_en">English</string>
+    <string name="about_tagline">Minimalist Android video player powered by Media3</string>
+    <string name="about_section_info">App Information</string>
+    <string name="about_repo_title">Source Repository</string>
+    <string name="about_repo_desc">polibee/lumi-player on GitHub</string>
+    <string name="about_author_label">Maintainer</string>
+    <string name="about_version_label">Version</string>
+    <string name="about_version_copied">Version copied to clipboard</string>
+    <string name="about_license_label">Open-Source License</string>
+    <string name="about_license_value">GNU General Public License v3.0 (GPLv3)</string>
+    <string name="about_libraries_desc">Third-party open-source dependencies &amp; notices</string>
+    <string name="about_privacy_label">Privacy &amp; Neutrality</string>
+    <string name="about_privacy_desc">Local &amp; user-configured playback only · Zero tracking</string>
+    <string name="about_section_attribution">Open-Source Attribution</string>
+    <string name="about_upstream_title">Forked from Next Player</string>
+    <string name="about_upstream_desc">Upstream project by Anil Beesetti (GPLv3)</string>
     <string name="ai_action_translate_subtitle">AI Bilingual Translate</string>
     <string name="ai_action_generate_subtitle">AI Generate Subtitles</string>
     <string name="ai_stage_extracting">Extracting audio %1$d/%2$d…</string>

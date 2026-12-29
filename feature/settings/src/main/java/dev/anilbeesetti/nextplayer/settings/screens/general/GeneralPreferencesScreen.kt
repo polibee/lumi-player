@@ -131,12 +131,16 @@ private fun GeneralPreferencesScreenContent(
                         val targetEnabled = !state.appLockEnabled
                         if (targetEnabled) {
                             val manager = BiometricManager.from(context)
-                            val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            val authenticators = if (Build.VERSION.SDK_INT >=
+                                Build.VERSION_CODES.R
+                            ) {
                                 BIOMETRIC_STRONG or BIOMETRIC_WEAK or DEVICE_CREDENTIAL
                             } else {
                                 BIOMETRIC_STRONG or BIOMETRIC_WEAK
                             }
-                            if (manager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS) {
+                            if (manager.canAuthenticate(authenticators) ==
+                                BiometricManager.BIOMETRIC_SUCCESS
+                            ) {
                                 onAction(GeneralPreferencesUiEvent.ToggleAppLock(true))
                             } else {
                                 Toast.makeText(

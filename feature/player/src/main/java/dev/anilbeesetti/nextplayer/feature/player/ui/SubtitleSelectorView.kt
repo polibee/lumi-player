@@ -28,13 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,9 +54,6 @@ import dev.anilbeesetti.nextplayer.core.data.subtitle.AiSubtitleCache
 import dev.anilbeesetti.nextplayer.core.data.subtitle.AiSubtitlePipeline
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleStage
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleTaskState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.theme.AppleTheme
@@ -68,9 +63,9 @@ import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
 import kotlin.math.roundToLong
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
@@ -103,7 +98,11 @@ fun BoxScope.SubtitleSelectorView(
     var hasSavedAiSubtitle by remember(currentVideoUriStr) { mutableStateOf(false) }
     var appliedOffsetMs by remember(currentVideoUriStr) { mutableLongStateOf(0L) }
 
-    LaunchedEffect(show, currentVideoUriStr, aiState.stage) {
+    LaunchedEffect(
+        show,
+        currentVideoUriStr,
+        aiState.stage,
+    ) {
         if (show && aiSubtitleCache != null && currentVideoUriStr.isNotBlank()) {
             hasSavedAiSubtitle = aiSubtitleCache.findLatestForVideo(currentVideoUriStr) != null
         }
@@ -220,7 +219,12 @@ fun BoxScope.SubtitleSelectorView(
                         enabled = !aiState.isRunning,
                         onClick = {
                             translateSubtitleLauncher.launch(
-                                arrayOf("application/x-subrip", "text/vtt", "text/plain", "*/*"),
+                                arrayOf(
+                                    "application/x-subrip",
+                                    "text/vtt",
+                                    "text/plain",
+                                    "*/*",
+                                ),
                             )
                         },
                     ) {
@@ -239,7 +243,7 @@ fun BoxScope.SubtitleSelectorView(
                                     ?.takeIf { it.isNotBlank() }
                                     ?.let { android.net.Uri.parse(it) }
                                 ?: return@FilledTonalButton
-                            val videoTitle = currentItem.mediaMetadata.title?.toString().orEmpty()
+                            val videoTitle = currentItem?.mediaMetadata?.title?.toString().orEmpty()
                             aiPipeline.generateSubtitlesFromVideo(
                                 videoUri = videoUri,
                                 videoTitle = videoTitle,
@@ -268,7 +272,11 @@ fun BoxScope.SubtitleSelectorView(
                     ) {
                         Text(
                             text = "${stringResource(R.string.ai_subtitle_timing_offset)}: ${
-                                String.format(java.util.Locale.US, "%+.1fs", appliedOffsetMs / 1000.0)
+                                String.format(
+                                    java.util.Locale.US,
+                                    "%+.1fs",
+                                    appliedOffsetMs / 1000.0,
+                                )
                             }",
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.weight(1f),
@@ -309,7 +317,10 @@ fun BoxScope.SubtitleSelectorView(
                             onClick = {
                                 val baseName = currentVideoTitle
                                     .substringBeforeLast('.')
-                                    .replace(Regex("""[\\/:*?"<>|]"""), "_")
+                                    .replace(
+                                        Regex("""[\\/:*?"<>|]"""),
+                                        "_",
+                                    )
                                     .ifBlank { "ai_subtitle" }
                                 exportAiSubtitleLauncher.launch("$baseName.srt")
                             },
@@ -361,7 +372,9 @@ fun BoxScope.SubtitleSelectorView(
                     } else {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
-                } else if (aiState.stage == AiSubtitleStage.ERROR && !aiState.errorMessage.isNullOrBlank()) {
+                } else if (aiState.stage == AiSubtitleStage.ERROR &&
+                    !aiState.errorMessage.isNullOrBlank()
+                ) {
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
                         text = aiState.errorMessage.orEmpty(),

@@ -106,15 +106,42 @@ object WebCastPageRenderer {
     }
 
     private fun escapeHtml(input: String): String = input
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&#39;")
+        .replace(
+            "&",
+            "&amp;",
+        )
+        .replace(
+            "<",
+            "&lt;",
+        )
+        .replace(
+            ">",
+            "&gt;",
+        )
+        .replace(
+            "\"",
+            "&quot;",
+        )
+        .replace(
+            "'",
+            "&#39;",
+        )
 
     private fun escapeJsString(input: String): String = input
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "")
+        .replace(
+            "\\",
+            "\\\\",
+        )
+        .replace(
+            "\"",
+            "\\\"",
+        )
+        .replace(
+            "\n",
+            "\\n",
+        )
+        .replace(
+            "\r",
+            "",
+        )
 }

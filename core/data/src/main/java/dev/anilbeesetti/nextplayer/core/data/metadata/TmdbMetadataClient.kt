@@ -4,8 +4,8 @@ import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.model.MetadataApiException
 import dev.anilbeesetti.nextplayer.core.model.MetadataMovieDetail
 import dev.anilbeesetti.nextplayer.core.model.MetadataMovieSummary
-import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import dev.anilbeesetti.nextplayer.core.model.MetadataProviderConfig
+import dev.anilbeesetti.nextplayer.core.model.MetadataUnauthorizedException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -32,7 +32,10 @@ class TmdbMetadataClient(
     private val okHttpClient: OkHttpClient,
     @Named(DiQualifiers.IO_DISPATCHER) private val ioDispatcher: CoroutineDispatcher,
 ) {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     suspend fun testConnection(config: MetadataProviderConfig): Result<List<String>> =
         withContext(ioDispatcher) {
@@ -43,7 +46,10 @@ class TmdbMetadataClient(
                     apiKey = config.apiKey,
                 )
                 executeJson(request)
-                listOf("TMDB Movies", "TMDB TV")
+                listOf(
+                    "TMDB Movies",
+                    "TMDB TV",
+                )
             }
         }
 
@@ -57,11 +63,23 @@ class TmdbMetadataClient(
             val lang = config.language.trim().ifBlank { "zh-CN" }
             val endpoint = if (year != null) "$base/search/movie" else "$base/search/multi"
             val urlBuilder = endpoint.toHttpUrl().newBuilder()
-                .addQueryParameter("query", query.trim())
-                .addQueryParameter("language", lang)
-                .addQueryParameter("include_adult", "false")
+                .addQueryParameter(
+                    "query",
+                    query.trim(),
+                )
+                .addQueryParameter(
+                    "language",
+                    lang,
+                )
+                .addQueryParameter(
+                    "include_adult",
+                    "false",
+                )
             if (year != null) {
-                urlBuilder.addQueryParameter("year", year.toString())
+                urlBuilder.addQueryParameter(
+                    "year",
+                    year.toString(),
+                )
             }
 
             val request = buildTmdbRequest(
@@ -94,8 +112,14 @@ class TmdbMetadataClient(
                     provider = config.name.ifBlank { "TMDB" },
                     number = releaseDate.take(4),
                     title = title,
-                    thumbUrl = buildImageUrl(posterPath, size = "w500"),
-                    coverUrl = buildImageUrl(backdropPath.ifBlank { posterPath }, size = "w780"),
+                    thumbUrl = buildImageUrl(
+                        posterPath,
+                        size = "w500",
+                    ),
+                    coverUrl = buildImageUrl(
+                        backdropPath.ifBlank { posterPath },
+                        size = "w780",
+                    ),
                     releaseDate = releaseDate,
                     score = score,
                     sourceConfigId = config.id,
@@ -115,12 +139,23 @@ class TmdbMetadataClient(
             val lang = config.language.trim().ifBlank { "zh-CN" }
             val safeType = if (mediaType == "tv") "tv" else "movie"
             val url = "$base/$safeType/$id".toHttpUrl().newBuilder()
-                .addQueryParameter("language", lang)
-                .addQueryParameter("append_to_response", "credits")
+                .addQueryParameter(
+                    "language",
+                    lang,
+                )
+                .addQueryParameter(
+                    "append_to_response",
+                    "credits",
+                )
                 .build()
                 .toString()
 
-            val root = executeJson(buildTmdbRequest(url = url, apiKey = config.apiKey))
+            val root = executeJson(
+                buildTmdbRequest(
+                    url = url,
+                    apiKey = config.apiKey,
+                ),
+            )
             val title = root["title"]?.jsonPrimitive?.contentOrNull
                 ?: root["name"]?.jsonPrimitive?.contentOrNull
                 ?: ""
@@ -154,9 +189,18 @@ class TmdbMetadataClient(
                 runtime = runtime,
                 releaseDate = releaseDate,
                 score = score,
-                thumbUrl = buildImageUrl(posterPath, size = "w500"),
-                coverUrl = buildImageUrl(backdropPath.ifBlank { posterPath }, size = "w780"),
-                bigCoverUrl = buildImageUrl(backdropPath.ifBlank { posterPath }, size = "w1280"),
+                thumbUrl = buildImageUrl(
+                    posterPath,
+                    size = "w500",
+                ),
+                coverUrl = buildImageUrl(
+                    backdropPath.ifBlank { posterPath },
+                    size = "w780",
+                ),
+                bigCoverUrl = buildImageUrl(
+                    backdropPath.ifBlank { posterPath },
+                    size = "w1280",
+                ),
             )
         }
     }
@@ -170,17 +214,29 @@ class TmdbMetadataClient(
         return if (isBearerToken) {
             Request.Builder()
                 .url(url)
-                .header("Authorization", "Bearer $trimmedKey")
-                .header("Accept", "application/json")
+                .header(
+                    "Authorization",
+                    "Bearer $trimmedKey",
+                )
+                .header(
+                    "Accept",
+                    "application/json",
+                )
                 .get()
                 .build()
         } else {
             val urlWithKey = url.toHttpUrl().newBuilder()
-                .addQueryParameter("api_key", trimmedKey)
+                .addQueryParameter(
+                    "api_key",
+                    trimmedKey,
+                )
                 .build()
             Request.Builder()
                 .url(urlWithKey)
-                .header("Accept", "application/json")
+                .header(
+                    "Accept",
+                    "application/json",
+                )
                 .get()
                 .build()
         }
@@ -193,7 +249,10 @@ class TmdbMetadataClient(
                 throw MetadataUnauthorizedException()
             }
             if (!response.isSuccessful) {
-                throw MetadataApiException(response.code, "TMDB HTTP ${response.code}: ${response.message}")
+                throw MetadataApiException(
+                    response.code,
+                    "TMDB HTTP ${response.code}: ${response.message}",
+                )
             }
             return json.parseToJsonElement(body).jsonObject
         }

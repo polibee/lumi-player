@@ -23,13 +23,52 @@ class CastProtocolTest {
 
     @Test
     fun parseByteRangeHandlesStandardSuffixAndInvalidRanges() {
-        assertEquals(0L..99L, LocalMediaHttpServer.parseByteRange("bytes=0-99", 1000L))
-        assertEquals(500L..999L, LocalMediaHttpServer.parseByteRange("bytes=500-", 1000L))
-        assertEquals(900L..999L, LocalMediaHttpServer.parseByteRange("bytes=-100", 1000L))
-        assertEquals(0L..999L, LocalMediaHttpServer.parseByteRange("bytes=0-5000", 1000L))
-        assertNull(LocalMediaHttpServer.parseByteRange("bytes=1000-1050", 1000L))
-        assertNull(LocalMediaHttpServer.parseByteRange("bytes=200-100", 1000L))
-        assertNull(LocalMediaHttpServer.parseByteRange("items=0-10", 1000L))
+        assertEquals(
+            0L..99L,
+            LocalMediaHttpServer.parseByteRange(
+                "bytes=0-99",
+                1000L,
+            ),
+        )
+        assertEquals(
+            500L..999L,
+            LocalMediaHttpServer.parseByteRange(
+                "bytes=500-",
+                1000L,
+            ),
+        )
+        assertEquals(
+            900L..999L,
+            LocalMediaHttpServer.parseByteRange(
+                "bytes=-100",
+                1000L,
+            ),
+        )
+        assertEquals(
+            0L..999L,
+            LocalMediaHttpServer.parseByteRange(
+                "bytes=0-5000",
+                1000L,
+            ),
+        )
+        assertNull(
+            LocalMediaHttpServer.parseByteRange(
+                "bytes=1000-1050",
+                1000L,
+            ),
+        )
+        assertNull(
+            LocalMediaHttpServer.parseByteRange(
+                "bytes=200-100",
+                1000L,
+            ),
+        )
+        assertNull(
+            LocalMediaHttpServer.parseByteRange(
+                "items=0-10",
+                1000L,
+            ),
+        )
     }
 
     @Test
@@ -52,14 +91,24 @@ class CastProtocolTest {
 
             // Wrong token must return 403 Forbidden
             client.newCall(
-                Request.Builder().url("http://127.0.0.1:${endpoints.port}/stream/video.mp4?t=wrong").build(),
+                Request.Builder().url(
+                    "http://127.0.0.1:${endpoints.port}/stream/video.mp4?t=wrong",
+                ).build(),
             ).execute().use { resp ->
-                assertEquals(403, resp.code)
+                assertEquals(
+                    403,
+                    resp.code,
+                )
             }
 
             // Watch page returns HTML with desktop player links
-            client.newCall(Request.Builder().url(endpoints.watchUrl).build()).execute().use { resp ->
-                assertEquals(200, resp.code)
+            client.newCall(
+                Request.Builder().url(endpoints.watchUrl).build(),
+            ).execute().use { resp ->
+                assertEquals(
+                    200,
+                    resp.code,
+                )
                 val html = resp.body?.string().orEmpty()
                 assertTrue(html.contains("Sample Clip.mp4"))
                 assertTrue(html.contains("potplayer://"))
@@ -70,19 +119,42 @@ class CastProtocolTest {
             client.newCall(
                 Request.Builder()
                     .url(endpoints.streamUrl)
-                    .header("Range", "bytes=2-5")
+                    .header(
+                        "Range",
+                        "bytes=2-5",
+                    )
                     .build(),
             ).execute().use { resp ->
-                assertEquals(206, resp.code)
-                assertEquals("bytes 2-5/16", resp.header("Content-Range"))
-                assertArrayEquals("2345".toByteArray(Charsets.UTF_8), resp.body?.bytes())
+                assertEquals(
+                    206,
+                    resp.code,
+                )
+                assertEquals(
+                    "bytes 2-5/16",
+                    resp.header("Content-Range"),
+                )
+                assertArrayEquals(
+                    "2345".toByteArray(Charsets.UTF_8),
+                    resp.body?.bytes(),
+                )
             }
 
             // HEAD request returns headers with empty body
-            client.newCall(Request.Builder().url(endpoints.streamUrl).head().build()).execute().use { resp ->
-                assertEquals(200, resp.code)
-                assertEquals("16", resp.header("Content-Length"))
-                assertEquals("bytes", resp.header("Accept-Ranges"))
+            client.newCall(
+                Request.Builder().url(endpoints.streamUrl).head().build(),
+            ).execute().use { resp ->
+                assertEquals(
+                    200,
+                    resp.code,
+                )
+                assertEquals(
+                    "16",
+                    resp.header("Content-Length"),
+                )
+                assertEquals(
+                    "bytes",
+                    resp.header("Accept-Ranges"),
+                )
             }
         } finally {
             server.stop()
@@ -127,16 +199,34 @@ class CastProtocolTest {
             xml = xml,
         )
         assertNotNull(device)
-        assertEquals("Living Room TV", device!!.friendlyName)
-        assertEquals("Sony", device.manufacturer)
-        assertEquals("http://192.168.1.55:49152/upnp/control/AVTransport", device.avTransportControlUrl)
-        assertEquals("http://192.168.1.55:49152/upnp/control/RenderingControl", device.renderingControlUrl)
+        assertEquals(
+            "Living Room TV",
+            device!!.friendlyName,
+        )
+        assertEquals(
+            "Sony",
+            device.manufacturer,
+        )
+        assertEquals(
+            "http://192.168.1.55:49152/upnp/control/AVTransport",
+            device.avTransportControlUrl,
+        )
+        assertEquals(
+            "http://192.168.1.55:49152/upnp/control/RenderingControl",
+            device.renderingControlUrl,
+        )
     }
 
     @Test
     fun dlnaControllerFormatsAndParsesTimeAndResponses() {
-        assertEquals("01:02:03", DlnaController.formatDlnaTime(3_723_000L))
-        assertEquals(3_723_000L, DlnaController.parseDlnaTime("01:02:03"))
+        assertEquals(
+            "01:02:03",
+            DlnaController.formatDlnaTime(3_723_000L),
+        )
+        assertEquals(
+            3_723_000L,
+            DlnaController.parseDlnaTime("01:02:03"),
+        )
 
         val didl = DlnaController.buildDidlLiteMetadata(
             title = "A & B <Demo>",
@@ -152,11 +242,20 @@ class CastProtocolTest {
             </u:GetPositionInfoResponse>
         """.trimIndent()
         val pos = DlnaController.parsePositionInfoXml(posXml)
-        assertEquals(750_000L, pos.positionMs)
-        assertEquals(2_710_000L, pos.durationMs)
+        assertEquals(
+            750_000L,
+            pos.positionMs,
+        )
+        assertEquals(
+            2_710_000L,
+            pos.durationMs,
+        )
 
         val stateXml = "<CurrentTransportState>PAUSED_PLAYBACK</CurrentTransportState>"
-        assertEquals(DlnaTransportState.PAUSED, DlnaController.parseTransportStateXml(stateXml))
+        assertEquals(
+            DlnaTransportState.PAUSED,
+            DlnaController.parseTransportStateXml(stateXml),
+        )
     }
 
     private class ByteArrayDataSource(private val data: ByteArray) : BaseDataSource(false) {
@@ -166,7 +265,10 @@ class CastProtocolTest {
         override fun open(dataSpec: DataSpec): Long {
             readPosition = dataSpec.position.toInt()
             bytesRemaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) {
-                minOf(dataSpec.length.toInt(), data.size - readPosition)
+                minOf(
+                    dataSpec.length.toInt(),
+                    data.size - readPosition,
+                )
             } else {
                 data.size - readPosition
             }
@@ -175,8 +277,17 @@ class CastProtocolTest {
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             if (bytesRemaining <= 0) return C.RESULT_END_OF_INPUT
-            val toCopy = minOf(length, bytesRemaining)
-            System.arraycopy(data, readPosition, buffer, offset, toCopy)
+            val toCopy = minOf(
+                length,
+                bytesRemaining,
+            )
+            System.arraycopy(
+                data,
+                readPosition,
+                buffer,
+                offset,
+                toCopy,
+            )
             readPosition += toCopy
             bytesRemaining -= toCopy
             return toCopy

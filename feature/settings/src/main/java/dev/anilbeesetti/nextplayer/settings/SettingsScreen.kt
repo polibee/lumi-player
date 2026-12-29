@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.settings
 
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,14 +12,21 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.AppleGroupedRow
 import dev.anilbeesetti.nextplayer.core.ui.components.AppleInsetGroupedSection
+import dev.anilbeesetti.nextplayer.core.ui.components.AppleSectionHeader
+import dev.anilbeesetti.nextplayer.core.ui.components.AppleSegmentedControl
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
@@ -97,6 +105,7 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            AppLanguageSelector()
             SettingsGroupCard(
                 header = stringResource(id = R.string.settings_group_appearance_library),
                 rows = displayGroup,
@@ -120,6 +129,66 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
             )
         }
     }
+}
+
+/**
+ * Standard Android resource-pack language switcher powered by [AppCompatDelegate.setApplicationLocales].
+ * Adding future languages only requires adding a `values-<lang>/strings.xml` resource pack,
+ * registering the locale in `res/xml/locales_config.xml`, and appending an entry here.
+ */
+private enum class AppLanguageOption(val languageTag: String) {
+    SYSTEM(""),
+    ZH_CN("zh-CN"),
+    EN("en"),
+}
+
+@Composable
+private fun AppLanguageSelector() {
+    val options = listOf(
+        AppLanguageOption.SYSTEM,
+        AppLanguageOption.ZH_CN,
+        AppLanguageOption.EN,
+    )
+    var selectedIndex by remember {
+        val currentTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        val initial = when {
+            currentTags.isBlank() -> 0
+
+            currentTags.startsWith(
+                "zh",
+                ignoreCase = true,
+            ) -> 1
+
+            currentTags.startsWith(
+                "en",
+                ignoreCase = true,
+            ) -> 2
+
+            else -> 0
+        }
+        mutableIntStateOf(initial)
+    }
+
+    AppleSectionHeader(text = stringResource(id = R.string.app_language_section))
+    AppleSegmentedControl(
+        options = listOf(
+            stringResource(id = R.string.app_language_system),
+            stringResource(id = R.string.app_language_zh),
+            stringResource(id = R.string.app_language_en),
+        ),
+        selectedIndex = selectedIndex,
+        onSelect = { index ->
+            selectedIndex = index
+            val tag = options[index].languageTag
+            val locales = if (tag.isEmpty()) {
+                LocaleListCompat.getEmptyLocaleList()
+            } else {
+                LocaleListCompat.forLanguageTags(tag)
+            }
+            AppCompatDelegate.setApplicationLocales(locales)
+        },
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 @Composable

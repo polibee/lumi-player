@@ -144,14 +144,19 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                             enabledProvidersCount,
                         )
 
-                        else -> state.preferences.metadataServerUrl
-                            .removePrefix("https://")
-                            .removePrefix("http://")
-                            .ifBlank { stringResource(R.string.metadata_description) }
+                        else ->
+                            state.preferences.metadataServerUrl
+                                .removePrefix("https://")
+                                .removePrefix("http://")
+                                .ifBlank { stringResource(R.string.metadata_description) }
                     },
                     icon = NextIcons.Cloud,
                     accentColor = if (metadataActive) appleColors.green else appleColors.teal,
-                    accentTint = if (metadataActive) appleColors.greenTint else appleColors.tealTint,
+                    accentTint = if (metadataActive) {
+                        appleColors.greenTint
+                    } else {
+                        appleColors.tealTint
+                    },
                     onClick = { onAction(MoreAction.OpenMetadata) },
                     modifier = Modifier
                         .weight(1f)
@@ -208,7 +213,10 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
                         } else {
                             historyCount.toString()
                         },
-                        subtitle = stringResource(R.string.recent_videos_count, historyCount),
+                        subtitle = stringResource(
+                            R.string.recent_videos_count,
+                            historyCount,
+                        ),
                         icon = NextIcons.History,
                         accentColor = appleColors.orange,
                         accentTint = appleColors.orangeTint,
@@ -268,7 +276,10 @@ private fun HistorySection(
                 text = if (preferences.isHistoryPaused) {
                     stringResource(R.string.history_paused_short)
                 } else {
-                    stringResource(R.string.recent_videos_count, allVideos.size)
+                    stringResource(
+                        R.string.recent_videos_count,
+                        allVideos.size,
+                    )
                 },
                 tone = if (preferences.isHistoryPaused) {
                     AppleBadgeTone.Orange
@@ -294,7 +305,9 @@ private fun HistorySection(
                 modifier = Modifier
                     .focusRequester(focusRequester = historyButtonFocusRequester)
                     .focusProperties {
-                        if (isTv && !isCollapsed && !preferences.isHistoryPaused && videos.isNotEmpty()) {
+                        if (isTv && !isCollapsed && !preferences.isHistoryPaused &&
+                            videos.isNotEmpty()
+                        ) {
                             down = historyFocusState.requester
                         }
                     }

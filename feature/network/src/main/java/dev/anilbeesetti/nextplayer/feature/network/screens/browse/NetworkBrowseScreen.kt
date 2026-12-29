@@ -504,7 +504,8 @@ private fun NetworkFileThumbnail(
         val metadataCoverUrl by produceState<String?>(
             initialValue = null,
             key1 = file.name,
-            key2 = preferences.metadataEnabled && preferences.metadataAutoCover && hasMetadataProvider,
+            key2 =
+                preferences.metadataEnabled && preferences.metadataAutoCover && hasMetadataProvider,
             key3 = preferences.metadataProviders.size,
         ) {
             value = if (

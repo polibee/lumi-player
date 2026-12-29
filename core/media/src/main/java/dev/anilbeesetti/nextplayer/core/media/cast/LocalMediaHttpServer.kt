@@ -27,11 +27,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-data class CastMediaItem(
-    val uri: Uri,
-    val title: String,
-    val mimeType: String? = null,
-)
+data class CastMediaItem(val uri: Uri, val title: String, val mimeType: String? = null)
 
 data class CastServerEndpoints(
     val host: String,
@@ -54,7 +50,9 @@ class LocalMediaHttpServer(
     private val dataSourceFactory: DataSource.Factory,
     private val context: Context? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val lanAddressProvider: () -> String? = { LanAddressResolver.findLocalIpv4Address(context) },
+    private val lanAddressProvider: () -> String? = {
+        LanAddressResolver.findLocalIpv4Address(context)
+    },
 ) {
     private var serverSocket: ServerSocket? = null
     private var serverScope: CoroutineScope? = null
@@ -82,7 +80,12 @@ class LocalMediaHttpServer(
         val existingSocket = serverSocket
         val existingToken = activeToken
         if (existingSocket != null && !existingSocket.isClosed && existingToken.isNotBlank()) {
-            val endpoints = buildEndpoints(host, existingSocket.localPort, existingToken, media)
+            val endpoints = buildEndpoints(
+                host,
+                existingSocket.localPort,
+                existingToken,
+                media,
+            )
             activeEndpoints = endpoints
             return endpoints
         }
@@ -99,7 +102,12 @@ class LocalMediaHttpServer(
         activeToken = token
         activeMedia = media
 
-        val endpoints = buildEndpoints(host, socket.localPort, token, media)
+        val endpoints = buildEndpoints(
+            host,
+            socket.localPort,
+            token,
+            media,
+        )
         activeEndpoints = endpoints
 
         acceptJob = scope.launch {
@@ -132,12 +140,24 @@ class LocalMediaHttpServer(
         return runCatching {
             ServerSocket().apply {
                 reuseAddress = true
-                bind(java.net.InetSocketAddress(bindAddr, PREFERRED_PORT), 16)
+                bind(
+                    java.net.InetSocketAddress(
+                        bindAddr,
+                        PREFERRED_PORT,
+                    ),
+                    16,
+                )
             }
         }.getOrElse {
             ServerSocket().apply {
                 reuseAddress = true
-                bind(java.net.InetSocketAddress(bindAddr, 0), 16)
+                bind(
+                    java.net.InetSocketAddress(
+                        bindAddr,
+                        0,
+                    ),
+                    16,
+                )
             }
         }
     }
@@ -174,7 +194,12 @@ class LocalMediaHttpServer(
             val requestLine = readLine(input) ?: return
             val parts = requestLine.split(" ")
             if (parts.size < 2) {
-                writeSimpleResponse(output, 400, "Bad Request", "Malformed HTTP request")
+                writeSimpleResponse(
+                    output,
+                    400,
+                    "Bad Request",
+                    "Malformed HTTP request",
+                )
                 return
             }
             val method = parts[0].uppercase()
@@ -186,24 +211,42 @@ class LocalMediaHttpServer(
                 val line = readLine(input) ?: break
                 if (line.isEmpty()) break
                 if (++headerCount > MAX_HEADER_COUNT) {
-                    writeSimpleResponse(output, 431, "Request Header Fields Too Large", "Too many headers")
+                    writeSimpleResponse(
+                        output,
+                        431,
+                        "Request Header Fields Too Large",
+                        "Too many headers",
+                    )
                     return
                 }
                 val colon = line.indexOf(':')
                 if (colon > 0) {
-                    val key = line.substring(0, colon).trim().lowercase()
+                    val key = line.substring(
+                        0,
+                        colon,
+                    ).trim().lowercase()
                     val value = line.substring(colon + 1).trim()
                     headers[key] = value
                 }
             }
 
             if (method != "GET" && method != "HEAD") {
-                writeSimpleResponse(output, 405, "Method Not Allowed", "Only GET and HEAD are supported")
+                writeSimpleResponse(
+                    output,
+                    405,
+                    "Method Not Allowed",
+                    "Only GET and HEAD are supported",
+                )
                 return
             }
 
             val path = rawTarget.substringBefore('?')
-            val queryParams = parseQueryParams(rawTarget.substringAfter('?', ""))
+            val queryParams = parseQueryParams(
+                rawTarget.substringAfter(
+                    '?',
+                    "",
+                ),
+            )
             val providedToken = queryParams["t"].orEmpty()
             val expectedToken = activeToken
             if (expectedToken.isBlank() ||
@@ -212,14 +255,24 @@ class LocalMediaHttpServer(
                     providedToken.toByteArray(Charsets.UTF_8),
                 )
             ) {
-                writeSimpleResponse(output, 403, "Forbidden", "Invalid or expired cast token")
+                writeSimpleResponse(
+                    output,
+                    403,
+                    "Forbidden",
+                    "Invalid or expired cast token",
+                )
                 return
             }
 
             val media = activeMedia
             val endpoints = activeEndpoints
             if (media == null || endpoints == null) {
-                writeSimpleResponse(output, 404, "Not Found", "No active cast media")
+                writeSimpleResponse(
+                    output,
+                    404,
+                    "Not Found",
+                    "No active cast media",
+                )
                 return
             }
 
@@ -254,7 +307,12 @@ class LocalMediaHttpServer(
                 }
 
                 else -> {
-                    writeSimpleResponse(output, 404, "Not Found", "Unknown cast route")
+                    writeSimpleResponse(
+                        output,
+                        404,
+                        "Not Found",
+                        "Unknown cast route",
+                    )
                 }
             }
         }
@@ -273,14 +331,25 @@ class LocalMediaHttpServer(
             val totalLength = try {
                 initialSource.open(DataSpec(media.uri))
             } catch (e: Exception) {
-                Logger.logError(TAG, "Failed to open media for cast: ${e.message}")
-                writeSimpleResponse(output, 500, "Internal Server Error", "Unable to open media source")
+                Logger.logError(
+                    TAG,
+                    "Failed to open media for cast: ${e.message}",
+                )
+                writeSimpleResponse(
+                    output,
+                    500,
+                    "Internal Server Error",
+                    "Unable to open media source",
+                )
                 return
             }
 
             val hasKnownLength = totalLength != C.LENGTH_UNSET.toLong() && totalLength >= 0L
             val byteRange = if (hasKnownLength && !rangeHeader.isNullOrBlank()) {
-                parseByteRange(rangeHeader, totalLength)
+                parseByteRange(
+                    rangeHeader,
+                    totalLength,
+                )
             } else {
                 null
             }
@@ -318,7 +387,9 @@ class LocalMediaHttpServer(
                     append("Content-Length: $contentLength\r\n")
                 }
                 append("transferMode.dlna.org: Streaming\r\n")
-                append("contentFeatures.dlna.org: DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000\r\n")
+                append(
+                    "contentFeatures.dlna.org: DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000\r\n",
+                )
                 append("Connection: close\r\n\r\n")
             }.toByteArray(Charsets.US_ASCII)
 
@@ -335,8 +406,20 @@ class LocalMediaHttpServer(
                 runCatching { initialSource.close() }
                 initialSourceOwned = false
                 dataSourceFactory.createDataSource().also { source ->
-                    val specLength = if (contentLength >= 0L) contentLength else C.LENGTH_UNSET.toLong()
-                    source.open(DataSpec(media.uri, startOffset, specLength))
+                    val specLength = if (contentLength >=
+                        0L
+                    ) {
+                        contentLength
+                    } else {
+                        C.LENGTH_UNSET.toLong()
+                    }
+                    source.open(
+                        DataSpec(
+                            media.uri,
+                            startOffset,
+                            specLength,
+                        ),
+                    )
                 }
             }
 
@@ -344,10 +427,21 @@ class LocalMediaHttpServer(
                 val buffer = ByteArray(STREAM_BUFFER_SIZE)
                 var remaining = if (contentLength >= 0L) contentLength else Long.MAX_VALUE
                 while (remaining > 0L) {
-                    val toRead = minOf(buffer.size.toLong(), remaining).toInt()
-                    val read = streamSource.read(buffer, 0, toRead)
+                    val toRead = minOf(
+                        buffer.size.toLong(),
+                        remaining,
+                    ).toInt()
+                    val read = streamSource.read(
+                        buffer,
+                        0,
+                        toRead,
+                    )
                     if (read == C.RESULT_END_OF_INPUT || read <= 0) break
-                    output.write(buffer, 0, read)
+                    output.write(
+                        buffer,
+                        0,
+                        read,
+                    )
                     if (remaining != Long.MAX_VALUE) {
                         remaining -= read
                     }
@@ -373,8 +467,14 @@ class LocalMediaHttpServer(
     ): CastServerEndpoints {
         val mimeType = media.mimeType?.takeIf { it.isNotBlank() }
             ?: inferMimeType(media.title.ifBlank { media.uri.lastPathSegment.orEmpty() })
-        val extension = inferExtension(media.title.ifBlank { media.uri.lastPathSegment.orEmpty() }, mimeType)
-        val encodedName = URLEncoder.encode("video.$extension", "UTF-8")
+        val extension = inferExtension(
+            media.title.ifBlank { media.uri.lastPathSegment.orEmpty() },
+            mimeType,
+        )
+        val encodedName = URLEncoder.encode(
+            "video.$extension",
+            "UTF-8",
+        )
         return CastServerEndpoints(
             host = host,
             port = port,
@@ -443,8 +543,17 @@ class LocalMediaHttpServer(
                 .mapNotNull { part ->
                     val idx = part.indexOf('=')
                     if (idx <= 0) return@mapNotNull null
-                    val key = URLDecoder.decode(part.substring(0, idx), "UTF-8")
-                    val value = URLDecoder.decode(part.substring(idx + 1), "UTF-8")
+                    val key = URLDecoder.decode(
+                        part.substring(
+                            0,
+                            idx,
+                        ),
+                        "UTF-8",
+                    )
+                    val value = URLDecoder.decode(
+                        part.substring(idx + 1),
+                        "UTF-8",
+                    )
                     key to value
                 }
                 .toMap()
@@ -457,12 +566,21 @@ class LocalMediaHttpServer(
         fun parseByteRange(rangeHeader: String, totalLength: Long): LongRange? {
             if (totalLength <= 0L) return null
             val trimmed = rangeHeader.trim()
-            if (!trimmed.startsWith("bytes=", ignoreCase = true)) return null
+            if (!trimmed.startsWith(
+                    "bytes=",
+                    ignoreCase = true,
+                )
+            ) {
+                return null
+            }
             val spec = trimmed.substring(6).substringBefore(',').trim()
             val dash = spec.indexOf('-')
             if (dash < 0) return null
 
-            val startPart = spec.substring(0, dash).trim()
+            val startPart = spec.substring(
+                0,
+                dash,
+            ).trim()
             val endPart = spec.substring(dash + 1).trim()
 
             return if (startPart.isEmpty()) {
@@ -483,7 +601,12 @@ class LocalMediaHttpServer(
             }
         }
 
-        fun inferMimeType(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+        fun inferMimeType(name: String): String = when (
+            name.substringAfterLast(
+                '.',
+                "",
+            ).lowercase()
+        ) {
             "mp4", "m4v" -> "video/mp4"
             "mkv" -> "video/x-matroska"
             "webm" -> "video/webm"
@@ -497,7 +620,10 @@ class LocalMediaHttpServer(
         }
 
         private fun inferExtension(name: String, mimeType: String): String {
-            val ext = name.substringAfterLast('.', "").lowercase()
+            val ext = name.substringAfterLast(
+                '.',
+                "",
+            ).lowercase()
             if (ext.matches(Regex("[a-z0-9]{2,5}"))) return ext
             return when (mimeType) {
                 "video/x-matroska" -> "mkv"

@@ -74,7 +74,10 @@ internal fun AppLockGate(
     var lastEnabledState by rememberSaveable { mutableStateOf(false) }
     var isPromptActive by remember { mutableStateOf(false) }
 
-    LaunchedEffect(appLockEnabled, isLoadingPreferences) {
+    LaunchedEffect(
+        appLockEnabled,
+        isLoadingPreferences,
+    ) {
         if (isLoadingPreferences) return@LaunchedEffect
         if (!hasInitialized) {
             hasInitialized = true
@@ -91,7 +94,10 @@ internal fun AppLockGate(
     }
 
     // Re-lock only when the entire app was backgrounded (not when switching to PlayerActivity or rotating).
-    LaunchedEffect(backgroundEpoch, appLockEnabled) {
+    LaunchedEffect(
+        backgroundEpoch,
+        appLockEnabled,
+    ) {
         if (backgroundEpoch != lastObservedEpoch) {
             lastObservedEpoch = backgroundEpoch
             if (appLockEnabled) {
@@ -101,7 +107,10 @@ internal fun AppLockGate(
     }
 
     // Protect recent-apps thumbnail preview when app lock is enabled.
-    DisposableEffect(activity, appLockEnabled) {
+    DisposableEffect(
+        activity,
+        appLockEnabled,
+    ) {
         if (appLockEnabled) {
             activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
@@ -142,7 +151,11 @@ internal fun AppLockGate(
             )
         }
 
-        LaunchedEffect(isUnlocked, backgroundEpoch, disguiseLockScreen) {
+        LaunchedEffect(
+            isUnlocked,
+            backgroundEpoch,
+            disguiseLockScreen,
+        ) {
             // In disguised mode, wait for the user to tap "=" instead of immediately showing a prompt.
             if (!isUnlocked && !disguiseLockScreen) {
                 triggerPrompt()
@@ -160,24 +173,49 @@ internal fun AppLockGate(
 }
 
 @Composable
-private fun DisguisedCalculatorLockScreen(
-    onUnlockClick: () -> Unit,
-) {
+private fun DisguisedCalculatorLockScreen(onUnlockClick: () -> Unit) {
     val appleColors = AppleTheme.colors
     var display by remember { mutableStateOf("0") }
     val rows = listOf(
-        listOf("C", "±", "%", "÷"),
-        listOf("7", "8", "9", "×"),
-        listOf("4", "5", "6", "−"),
-        listOf("1", "2", "3", "+"),
-        listOf("0", ".", "="),
+        listOf(
+            "C",
+            "±",
+            "%",
+            "÷",
+        ),
+        listOf(
+            "7",
+            "8",
+            "9",
+            "×",
+        ),
+        listOf(
+            "4",
+            "5",
+            "6",
+            "−",
+        ),
+        listOf(
+            "1",
+            "2",
+            "3",
+            "+",
+        ),
+        listOf(
+            "0",
+            ".",
+            "=",
+        ),
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(appleColors.bg)
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(
+                horizontal = 24.dp,
+                vertical = 32.dp,
+            ),
         verticalArrangement = Arrangement.Bottom,
         horizontalAlignment = Alignment.End,
     ) {
@@ -186,7 +224,10 @@ private fun DisguisedCalculatorLockScreen(
             style = MaterialTheme.typography.displayLarge,
             color = appleColors.label,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
+            modifier = Modifier.padding(
+                horizontal = 8.dp,
+                vertical = 16.dp,
+            ),
         )
         Column(
             modifier = Modifier.fillMaxWidth().widthIn(max = 380.dp),
@@ -199,8 +240,18 @@ private fun DisguisedCalculatorLockScreen(
                 ) {
                     row.forEach { key ->
                         val isEquals = key == "="
-                        val isOp = key in setOf("÷", "×", "−", "+", "=")
-                        val isUtil = key in setOf("C", "±", "%")
+                        val isOp = key in setOf(
+                            "÷",
+                            "×",
+                            "−",
+                            "+",
+                            "=",
+                        )
+                        val isUtil = key in setOf(
+                            "C",
+                            "±",
+                            "%",
+                        )
                         val bg = when {
                             isEquals -> appleColors.blue
                             isOp -> appleColors.orangeTint
@@ -221,10 +272,20 @@ private fun DisguisedCalculatorLockScreen(
                                 .clickable {
                                     when {
                                         isEquals -> onUnlockClick()
+
                                         key == "C" -> display = "0"
+
                                         key in "0".."9" -> {
-                                            display = if (display == "0") key else (display + key).take(12)
+                                            display =
+                                                if (display ==
+                                                    "0"
+                                                ) {
+                                                    key
+                                                } else {
+                                                    (display + key).take(12)
+                                                }
                                         }
+
                                         key == "." && !display.contains(".") -> display += "."
                                     }
                                 },
@@ -252,9 +313,7 @@ private fun DisguisedCalculatorLockScreen(
 }
 
 @Composable
-private fun AppLockScreen(
-    onUnlockClick: () -> Unit,
-) {
+private fun AppLockScreen(onUnlockClick: () -> Unit) {
     val appleColors = AppleTheme.colors
     Box(
         modifier = Modifier
@@ -267,7 +326,10 @@ private fun AppLockScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 360.dp),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 28.dp),
+            contentPadding = PaddingValues(
+                horizontal = 24.dp,
+                vertical = 28.dp,
+            ),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -348,7 +410,11 @@ private fun launchBiometricPrompt(
                     errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
                     errorCode != BiometricPrompt.ERROR_CANCELED
                 ) {
-                    Toast.makeText(activity, errString, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        activity,
+                        errString,
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
                 onDismissed()
             }

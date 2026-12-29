@@ -38,7 +38,6 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
-import dev.anilbeesetti.nextplayer.feature.player.ui.cast.CastBottomSheet
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberBrightnessState
@@ -57,6 +56,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerErrorDialogs
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestures
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.SubtitleConfiguration
+import dev.anilbeesetti.nextplayer.feature.player.ui.cast.CastBottomSheet
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlin.time.Duration.Companion.seconds
@@ -125,7 +125,10 @@ internal fun MediaPlayerContent(
             player.addListener(listener)
             onDispose { player.removeListener(listener) }
         }
-        LaunchedEffect(activeVideoUri, player) {
+        LaunchedEffect(
+            activeVideoUri,
+            player,
+        ) {
             val uriStr = activeVideoUri
             if (uriStr.isBlank() || uriStr in autoLoadedSubtitleVideos) return@LaunchedEffect
             val savedFile = aiSubtitleCache.findLatestForVideo(uriStr) ?: return@LaunchedEffect
@@ -150,7 +153,8 @@ internal fun MediaPlayerContent(
     if (castSessionManager != null) {
         DisposableEffect(castSessionManager) {
             onDispose {
-                val isRotating = (context as? android.app.Activity)?.isChangingConfigurations == true
+                val isRotating =
+                    (context as? android.app.Activity)?.isChangingConfigurations == true
                 if (!isRotating) {
                     castSessionManager.disconnect()
                 }
@@ -368,7 +372,11 @@ internal fun MediaPlayerContent(
                 val uri = currentUri ?: return@CastBottomSheet
                 castSessionManager.castToTv(
                     device = device,
-                    media = CastMediaItem(uri = uri, title = currentTitle, mimeType = currentMime),
+                    media = CastMediaItem(
+                        uri = uri,
+                        title = currentTitle,
+                        mimeType = currentMime,
+                    ),
                     initialPositionMs = player.currentPosition,
                     onConnected = { player.pause() },
                 )
@@ -376,7 +384,11 @@ internal fun MediaPlayerContent(
             onStartPcCast = {
                 val uri = currentUri ?: return@CastBottomSheet
                 castSessionManager.startPcCast(
-                    CastMediaItem(uri = uri, title = currentTitle, mimeType = currentMime),
+                    CastMediaItem(
+                        uri = uri,
+                        title = currentTitle,
+                        mimeType = currentMime,
+                    ),
                 )
             },
             onTogglePlayPause = { castSessionManager.togglePlayPause() },

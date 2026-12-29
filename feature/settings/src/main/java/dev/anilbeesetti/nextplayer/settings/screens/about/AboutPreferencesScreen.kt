@@ -3,33 +3,24 @@ package dev.anilbeesetti.nextplayer.settings.screens.about
 import android.content.ClipData
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,39 +31,36 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.appIcon
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.AppleBadgeTone
+import dev.anilbeesetti.nextplayer.core.ui.components.AppleCard
+import dev.anilbeesetti.nextplayer.core.ui.components.AppleGroupedRow
+import dev.anilbeesetti.nextplayer.core.ui.components.AppleInsetGroupedSection
+import dev.anilbeesetti.nextplayer.core.ui.components.ApplePillBadge
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.AppleTheme
 import kotlinx.coroutines.launch
 
-private const val GITHUB_URL = "https://github.com/anilbeesetti/nextplayer"
-private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/anilbeesetti"
-private const val KOFI_URL = "https://ko-fi.com/anilbeesetti"
-private const val PAYPAL_URL = "https://paypal.me/AnilBeesetti"
-private const val UPI_ID = "anilbeesetti10@oksbi"
+private const val REPO_GITHUB_URL = "https://github.com/polibee/lumi-player"
+private const val REPO_MAINTAINER = "polibee"
+private const val UPSTREAM_GITHUB_URL = "https://github.com/anilbeesetti/nextplayer"
+private const val GPLV3_LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 @Composable
 fun AboutPreferencesScreen(viewModel: AboutPreferencesViewModel) {
@@ -85,28 +73,28 @@ fun AboutPreferencesScreen(viewModel: AboutPreferencesViewModel) {
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 @Composable
 private fun AboutPreferencesScreenContent(
     state: AboutPreferencesUiState,
     onAction: (AboutPreferencesAction) -> Unit,
 ) {
+    val appleColors = AppleTheme.colors
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-
+    val appIcon = remember { context.appIcon()?.asImageBitmap() }
     val listFocusRequester = rememberTvListFocusRequester()
+
     Scaffold(
         topBar = {
             NextTopAppBar(
                 title = stringResource(id = R.string.about_name),
                 navigationIcon = {
                     FilledTonalIconButton(
-                        onClick = {
-                            onAction(AboutPreferencesAction.NavigateUp)
-                        },
+                        onClick = { onAction(AboutPreferencesAction.NavigateUp) },
                         modifier = Modifier.tvFocusDown(target = listFocusRequester),
                     ) {
                         Icon(
@@ -117,7 +105,7 @@ private fun AboutPreferencesScreenContent(
                 },
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = appleColors.bg,
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -126,234 +114,188 @@ private fun AboutPreferencesScreenContent(
                 .tvListFocus(focusRequester = listFocusRequester)
                 .padding(paddingValues = innerPadding)
                 .padding(horizontal = 16.dp)
-                .padding(vertical = 16.dp),
+                .padding(
+                    top = 12.dp,
+                    bottom = 28.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AboutApp(
-                appVersion = state.appVersion,
-                onGithubClick = {
-                    uriHandler.openUriOrShowToast(
-                        uri = GITHUB_URL,
-                        context = context,
-                    )
-                },
-                onLibrariesClick = { onAction(AboutPreferencesAction.OpenLibraries) },
-            )
-            ListSectionTitle(text = stringResource(id = R.string.donate))
-            Column(
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            // Apple HIG minimalist Hero brand card
+            AppleCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(
+                    horizontal = 20.dp,
+                    vertical = 24.dp,
+                ),
             ) {
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.github_sponsors),
-                    description = stringResource(
-                        R.string.support_the_developer_on,
-                        stringResource(R.string.github_sponsors),
-                    ),
-                    icon = ImageVector.vectorResource(R.drawable.ic_github),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    appIcon?.let {
+                        Image(
+                            bitmap = it,
+                            contentDescription = stringResource(id = R.string.app_name),
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(18.dp)),
+                        )
+                    }
+                    Text(
+                        text = stringResource(id = R.string.app_name),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = appleColors.label,
+                        textAlign = TextAlign.Center,
+                    )
+                    ApplePillBadge(
+                        text = "v${state.appVersion}",
+                        tone = AppleBadgeTone.Blue,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.about_tagline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = appleColors.secondaryLabel,
+                        textAlign = TextAlign.Center,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ApplePillBadge(
+                            text = "Media3",
+                            tone = AppleBadgeTone.Neutral,
+                        )
+                        ApplePillBadge(
+                            text = "AI Subtitles",
+                            tone = AppleBadgeTone.Teal,
+                        )
+                        ApplePillBadge(
+                            text = "LAN Cast",
+                            tone = AppleBadgeTone.Purple,
+                        )
+                        ApplePillBadge(
+                            text = "GPLv3",
+                            tone = AppleBadgeTone.Green,
+                        )
+                    }
+                }
+            }
+
+            // App info & repository section
+            AppleInsetGroupedSection(
+                header = stringResource(id = R.string.about_section_info),
+            ) {
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.about_repo_title),
+                    subtitle = stringResource(id = R.string.about_repo_desc),
+                    icon = NextIcons.Cloud,
+                    iconTint = appleColors.blue,
+                    iconBackground = appleColors.blueTint,
+                    showChevron = true,
+                    showDivider = true,
                     onClick = {
                         uriHandler.openUriOrShowToast(
-                            uri = GITHUB_SPONSORS_URL,
+                            uri = REPO_GITHUB_URL,
                             context = context,
                         )
                     },
-                    isFirstItem = true,
                 )
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.kofi),
-                    description = stringResource(
-                        R.string.support_the_developer_on,
-                        stringResource(R.string.kofi),
-                    ),
-                    icon = ImageVector.vectorResource(R.drawable.ic_kofi),
-                    onClick = {
-                        uriHandler.openUriOrShowToast(
-                            uri = KOFI_URL,
-                            context = context,
-                        )
-                    },
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.about_author_label),
+                    trailingValue = REPO_MAINTAINER,
+                    icon = NextIcons.Info,
+                    iconTint = appleColors.teal,
+                    iconBackground = appleColors.tealTint,
+                    showChevron = false,
+                    showDivider = true,
                 )
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.paypal),
-                    description = stringResource(
-                        R.string.support_the_developer_on,
-                        stringResource(R.string.paypal),
-                    ),
-                    icon = ImageVector.vectorResource(R.drawable.ic_paypal),
-                    onClick = {
-                        uriHandler.openUriOrShowToast(
-                            uri = PAYPAL_URL,
-                            context = context,
-                        )
-                    },
-                )
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.upi),
-                    description = UPI_ID,
-                    icon = ImageVector.vectorResource(R.drawable.ic_upi),
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.about_version_label),
+                    trailingValue = state.appVersion,
+                    icon = NextIcons.Info,
+                    iconTint = appleColors.blue,
+                    iconBackground = appleColors.blueTint,
+                    showChevron = false,
+                    showDivider = true,
                     onClick = {
                         scope.launch {
                             clipboard.setClipEntry(
                                 clipEntry = ClipEntry(
                                     ClipData.newPlainText(
-                                        "text",
-                                        UPI_ID,
+                                        "version",
+                                        state.appVersion,
                                     ),
                                 ),
                             )
                             Toast.makeText(
                                 context,
-                                "copied to clipboard",
+                                context.getString(R.string.about_version_copied),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
                     },
-                    isLastItem = true,
+                )
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.about_license_label),
+                    subtitle = stringResource(id = R.string.about_license_value),
+                    icon = NextIcons.CheckBox,
+                    iconTint = appleColors.green,
+                    iconBackground = appleColors.greenTint,
+                    showChevron = true,
+                    showDivider = true,
+                    onClick = {
+                        uriHandler.openUriOrShowToast(
+                            uri = GPLV3_LICENSE_URL,
+                            context = context,
+                        )
+                    },
+                )
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.libraries),
+                    subtitle = stringResource(id = R.string.about_libraries_desc),
+                    icon = NextIcons.Style,
+                    iconTint = appleColors.purple,
+                    iconBackground = appleColors.purpleTint,
+                    showChevron = true,
+                    showDivider = true,
+                    onClick = { onAction(AboutPreferencesAction.OpenLibraries) },
+                )
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.about_privacy_label),
+                    subtitle = stringResource(id = R.string.about_privacy_desc),
+                    icon = NextIcons.Lock,
+                    iconTint = appleColors.teal,
+                    iconBackground = appleColors.tealTint,
+                    showChevron = false,
+                    showDivider = false,
                 )
             }
-        }
-    }
-}
 
-@Composable
-fun AboutApp(
-    appVersion: String,
-    modifier: Modifier = Modifier,
-    onGithubClick: () -> Unit,
-    onLibrariesClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    val appIcon = remember { context.appIcon()?.asImageBitmap() }
-
-    val colorPrimary = MaterialTheme.colorScheme.primaryContainer
-    val colorTertiary = MaterialTheme.colorScheme.tertiaryContainer
-
-    val transition = rememberInfiniteTransition()
-    val fraction by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5000),
-            repeatMode = RepeatMode.Reverse,
-        ),
-    )
-    val cornerRadius = 24.dp
-
-    Column(
-        modifier = modifier
-            .padding(
-                vertical = 16.dp,
-                horizontal = 8.dp,
-            )
-            .drawWithCache {
-                val cx = size.width - size.width * fraction
-                val cy = size.height * fraction
-
-                val gradient = Brush.radialGradient(
-                    colors = listOf(
-                        colorPrimary,
-                        colorTertiary,
-                    ),
-                    center = Offset(
-                        x = cx,
-                        y = cy,
-                    ),
-                    radius = 800f,
-                )
-
-                onDrawBehind {
-                    drawRoundRect(
-                        brush = gradient,
-                        cornerRadius = CornerRadius(
-                            cornerRadius.toPx(),
-                            cornerRadius.toPx(),
-                        ),
-                    )
-                }
-            }
-            .padding(all = 24.dp)
-            .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            appIcon?.let {
-                Image(
-                    bitmap = it,
-                    contentDescription = "App Logo",
-                    modifier = Modifier.size(48.dp).clip(shape = CircleShape),
-                )
-            }
-            Column {
-                Text(
-                    text = stringResource(id = R.string.app_name),
-                    fontSize = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = appVersion,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.by,
-                            stringResource(R.string.app_developer),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(
-                onClick = onLibrariesClick,
-                colors = ButtonDefaults.buttonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .12f),
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = .12f),
-                ),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .weight(weight = 1f),
-            ) { Text(text = stringResource(R.string.libraries)) }
-            Button(
-                onClick = onGithubClick,
-                colors = ButtonDefaults.buttonColors(
-                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                    disabledContentColor = MaterialTheme.colorScheme.onTertiary.copy(alpha = .12f),
-                    containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f),
-                    disabledContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = .12f),
-                ),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(weight = 1f)
-                    .height(52.dp),
+            // Upstream GPLv3 attribution
+            AppleInsetGroupedSection(
+                header = stringResource(id = R.string.about_section_attribution),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_github),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                AppleGroupedRow(
+                    title = stringResource(id = R.string.about_upstream_title),
+                    subtitle = stringResource(id = R.string.about_upstream_desc),
+                    icon = NextIcons.Link,
+                    iconTint = appleColors.orange,
+                    iconBackground = appleColors.orangeTint,
+                    showChevron = true,
+                    showDivider = false,
+                    onClick = {
+                        uriHandler.openUriOrShowToast(
+                            uri = UPSTREAM_GITHUB_URL,
+                            context = context,
+                        )
+                    },
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.github))
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
