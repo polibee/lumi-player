@@ -1,0 +1,53 @@
+# Lumi Player
+
+[简体中文](README_ZH.md) | **English**
+
+**Lumi Player** is a clean, minimalist, open-source Android video player built with Kotlin, Jetpack Compose, and AndroidX Media3 (ExoPlayer).
+
+> **Attribution:** Forked from [Next Player](https://github.com/anilbeesetti/nextplayer) and licensed under the **GNU General Public License v3.0 (GPLv3)**.
+
+---
+
+## Key Features
+
+- **Apple HIG Minimalist Light UI**: Clean grouped cards (`#F2F2F7` canvas + `#FFFFFF` surfaces), restrained semantic accents, and narrow-screen-safe responsive layout.
+- **High-Performance Media3 Playback**: Local files, folders, playlists, and network media (`SMB`, `WebDAV`, `FTP`, `SFTP`) with hardware/software decoding and HDR support.
+- **LAN Casting (TV + PC)**:
+  - **TV (DLNA)**: Auto-discovers LAN DLNA renderers with full mobile remote controls.
+  - **PC / Browser**: Built-in Range-capable LAN HTTP server with token protection for instant browser playback or direct stream URLs (`PotPlayer`, `VLC`, `mpv`).
+- **Generic Multi-Provider Metadata**:
+  - Built-in official **TMDB** API client (`include_adult=false` by default, supporting v3 API Key & v4 Read Access Token).
+  - Support for adding multiple user-configured standard REST metadata servers with Bearer Token authentication.
+  - Automatic generic filename parsing (movie title + release year) with local video frame fallback.
+- **AI Subtitles & Bilingual Translation**:
+  - **Speech-to-Subtitle (ASR)**: Native Android `MediaExtractor` + `MediaCodec` audio chunking (zero FFmpeg bloat), compatible with OpenAI `/v1/audio/transcriptions` (Groq Whisper, SiliconFlow, self-hosted Speaches) with **multi-node automatic failover**.
+  - **AI Bilingual Translation**: OpenAI-compatible `/v1/chat/completions` translation with styled dual-language output.
+  - **Persistent Subtitle Management**: Auto-loads saved AI subtitles on replay, supports `±0.5s` timing sync, single/batch deletion, and one-click `.srt` export.
+- **Privacy & Security**:
+  - Biometric / fingerprint app lock with `FLAG_SECURE` recent-apps protection.
+  - Optional minimalist calculator-style disguised lock screen.
+  - Auto-pause & mute when moving to background.
+  - Collapsible watch history (default collapsed) and hide-video-cover mode.
+
+---
+
+## Build from Source
+
+Requires **JDK 17** and **Android SDK**.
+
+```bash
+./gradlew assembleDebug
+./gradlew testDebugUnitTest ktlintCheck
+```
+
+---
+
+## Disclaimer & Technology Neutrality
+
+Lumi Player is strictly a **local and user-configured network media player**. It does **not** bundle, host, promote, or provide any media content, video streams, or unofficial third-party metadata endpoints. Users are solely responsible for any API keys, servers, or media files they configure.
+
+---
+
+## License
+
+This project is licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for details.
