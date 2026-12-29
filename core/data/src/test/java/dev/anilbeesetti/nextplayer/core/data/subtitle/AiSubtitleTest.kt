@@ -261,6 +261,94 @@ class AiSubtitleTest {
     }
 
     @Test
+    fun whisperAsrClientRetriesTransientHttpFailureAndSucceeds() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val client = WhisperAsrClient(
+            okHttpClient = OkHttpClient(),
+            ioDispatcher = dispatcher,
+        )
+        val tempWav = Files.createTempFile(
+            "asr_retry_test",
+            ".wav",
+        ).toFile()
+        tempWav.writeBytes(ByteArray(64))
+
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(502)
+                    .setBody("error code: 502"),
+            )
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBody(
+                        """
+                        1
+                        00:00:00,000 --> 00:00:01,000
+                        こんにちは
+                        """.trimIndent(),
+                    ),
+            )
+
+            val res = client.transcribeWavToCues(
+                wavFile = tempWav,
+                baseUrl = server.url("/v1").toString().trimEnd('/'),
+                apiKey = "key",
+                model = "whisper-1",
+            )
+            assertTrue(res.isSuccess)
+            assertEquals(
+                "こんにちは",
+                res.getOrThrow().first().text,
+            )
+            assertEquals(
+                2,
+                server.requestCount,
+            )
+        } finally {
+            tempWav.delete()
+        }
+    }
+
+    @Test
+    fun whisperAsrClientDoesNotRetryUnauthorized() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val client = WhisperAsrClient(
+            okHttpClient = OkHttpClient(),
+            ioDispatcher = dispatcher,
+        )
+        val tempWav = Files.createTempFile(
+            "asr_unauthorized_test",
+            ".wav",
+        ).toFile()
+        tempWav.writeBytes(ByteArray(64))
+
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(401)
+                    .setBody("not authenticated"),
+            )
+
+            val res = client.transcribeWavToCues(
+                wavFile = tempWav,
+                baseUrl = server.url("/v1").toString().trimEnd('/'),
+                apiKey = "bad-key",
+                model = "whisper-1",
+            )
+            assertTrue(res.isFailure)
+            assertTrue(res.exceptionOrNull()?.message.orEmpty().contains("Unauthorized (401)"))
+            assertEquals(
+                1,
+                server.requestCount,
+            )
+        } finally {
+            tempWav.delete()
+        }
+    }
+
+    @Test
     fun whisperAsrClientFallsBackToJsonTextAndSplitsSentences() {
         val cues = WhisperAsrClient.parseTranscriptionResponse(
             body = """{"text": "First sentence. Second sentence!"}""",

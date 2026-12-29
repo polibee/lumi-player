@@ -3,9 +3,11 @@ package dev.anilbeesetti.nextplayer.core.data.subtitle
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.model.SubtitleCue
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -116,27 +118,69 @@ class WhisperAsrClient(
                 )
             }
 
-            client.newCall(requestBuilder.build()).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                if (response.code == 401) {
-                    throw IllegalStateException(
-                        "Unauthorized (401) — check ASR API Key / Bearer Token",
+            var attempt = 0
+            var lastError: Throwable? = null
+            while (attempt < MAX_ATTEMPTS) {
+                attempt++
+                try {
+                    return@runCatching executeTranscription(
+                        requestBuilder,
+                        wavFile,
                     )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                    if (!isRetryable(e) || attempt >= MAX_ATTEMPTS) throw e
                 }
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("ASR HTTP ${response.code}: ${body.take(240)}")
-                }
-                val estimatedDurationMs = estimateWavDurationMs(wavFile)
-                parseTranscriptionResponse(
-                    body = body,
-                    fallbackDurationMs = estimatedDurationMs,
-                )
+                delay(RETRY_DELAY_MS * attempt)
             }
+            throw lastError ?: IllegalStateException("ASR request failed")
         }.onFailure { if (it is CancellationException) throw it }
+    }
+
+    private fun executeTranscription(
+        requestBuilder: Request.Builder,
+        wavFile: File,
+    ): List<SubtitleCue> = client.newCall(requestBuilder.build()).execute().use { response ->
+        val body = response.body?.string().orEmpty()
+        if (response.code == 401) {
+            throw IllegalStateException(
+                "Unauthorized (401) — check ASR API Key / Bearer Token",
+            )
+        }
+        if (!response.isSuccessful) {
+            throw AsrHttpException(
+                response.code,
+                "ASR HTTP ${response.code}: ${body.take(240)}",
+            )
+        }
+        val estimatedDurationMs = estimateWavDurationMs(wavFile)
+        parseTranscriptionResponse(
+            body = body,
+            fallbackDurationMs = estimatedDurationMs,
+        )
+    }
+
+    private class AsrHttpException(val statusCode: Int, message: String) :
+        IllegalStateException(message)
+
+    private fun isRetryable(error: Throwable): Boolean = when (error) {
+        // Connection resets ("stream was reset: PROTOCOL_ERROR"), socket timeouts, etc.
+        is IOException -> true
+
+        is AsrHttpException ->
+            error.statusCode == 408 ||
+                error.statusCode == 429 ||
+                error.statusCode >= 500
+
+        else -> false
     }
 
     companion object {
         private val WAV_MEDIA_TYPE = "audio/wav".toMediaType()
+        private const val MAX_ATTEMPTS = 3
+        private const val RETRY_DELAY_MS = 1_500L
         private val lenientJson = Json {
             ignoreUnknownKeys = true
             isLenient = true

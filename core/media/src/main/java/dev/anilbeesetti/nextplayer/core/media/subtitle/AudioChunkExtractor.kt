@@ -24,8 +24,10 @@ data class ExtractedAudioChunk(val file: File, val offsetMs: Long)
 
 /**
  * Extracts and decodes the primary audio track of a local video into 16kHz mono 16-bit PCM WAV
- * chunks (max 10 minutes / ~19.2 MB per chunk) using Android's native [MediaExtractor] and
- * [MediaCodec] — zero FFmpeg binary bloat.
+ * chunks (max 2 minutes / ~3.8 MB per chunk) using Android's native [MediaExtractor] and
+ * [MediaCodec] — zero FFmpeg binary bloat. Chunks are kept short on purpose: slow mobile uplinks
+ * and remote proxies (e.g. Cloudflare Tunnel's 100s request limit) make multi-megabyte uploads
+ * fail far more often than short ones.
  */
 @Single
 class AudioChunkExtractor(
@@ -317,7 +319,7 @@ class AudioChunkExtractor(
     companion object {
         private const val TEMP_DIR_NAME = "asr_tmp"
         private const val TARGET_SAMPLE_RATE = 16_000
-        private const val DEFAULT_CHUNK_DURATION_MS = 600_000L
+        private const val DEFAULT_CHUNK_DURATION_MS = 120_000L
         private const val CODEC_TIMEOUT_US = 10_000L
         const val WAV_HEADER_BYTES = 44
 
