@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" width="112" alt="Lumi Player Logo" />
+</p>
+
 # Lumi Player（微光播放器）
 
 **简体中文** | [English](README.md)
