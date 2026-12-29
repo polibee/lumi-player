@@ -83,25 +83,37 @@ fun Player.getManuallySelectedTrackIndex(trackType: @C.TrackType Int): Int? {
     return tracks.indexOfFirst { it.mediaTrackGroup == trackOverride }.takeIf { it != -1 }
 }
 
+@androidx.annotation.OptIn(UnstableApi::class)
 fun Player.addAdditionalSubtitleConfiguration(subtitle: MediaItem.SubtitleConfiguration) {
     val currentMediaItemLocal = currentMediaItem ?: return
     val existingSubConfigurations =
         currentMediaItemLocal.localConfiguration?.subtitleConfigurations ?: emptyList()
 
-    if (existingSubConfigurations.any { it.id == subtitle.id }) {
-        return
+    val existingIndex = existingSubConfigurations.indexOfFirst { it.id == subtitle.id }
+    val updatedSubConfigurations = if (existingIndex >= 0) {
+        existingSubConfigurations.toMutableList().apply {
+            this[existingIndex] = subtitle
+        }
+    } else {
+        existingSubConfigurations + listOf(element = subtitle)
     }
 
     val textTracks = currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSupported }
     val position = currentPosition
+    val targetSubtitleIndex = if (existingIndex >= 0) {
+        getManuallySelectedTrackIndex(C.TRACK_TYPE_TEXT)?.takeIf { it >= 0 }
+            ?: (textTracks.size - 1).coerceAtLeast(0)
+    } else {
+        textTracks.size
+    }
 
     val updateMediaItem = currentMediaItemLocal
         .buildUpon()
-        .setSubtitleConfigurations(existingSubConfigurations + listOf(element = subtitle))
+        .setSubtitleConfigurations(updatedSubConfigurations)
         .build()
         .copy(
             positionMs = position,
-            subtitleTrackIndex = textTracks.size,
+            subtitleTrackIndex = targetSubtitleIndex,
         )
 
     reloadCurrentMediaItem(updateMediaItem)

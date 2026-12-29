@@ -753,6 +753,17 @@ class PlayerService : MediaSessionService() {
                         val textTracks = player.currentTracks.groups.filter {
                             it.type == C.TRACK_TYPE_TEXT && it.isSupported
                         }
+                        val existingIndex = currentMediaItem.localConfiguration
+                            ?.subtitleConfigurations
+                            ?.indexOfFirst { it.id == newSubConfiguration.id }
+                            ?: -1
+                        val targetTrackIndex = if (existingIndex >= 0) {
+                            player.getManuallySelectedTrackIndex(C.TRACK_TYPE_TEXT)
+                                ?.takeIf { it >= 0 }
+                                ?: (textTracks.size - 1).coerceAtLeast(0)
+                        } else {
+                            textTracks.size
+                        }
 
                         mediaRepository.updateMediumPosition(
                             uri = currentMediaItem.mediaId,
@@ -760,7 +771,7 @@ class PlayerService : MediaSessionService() {
                         )
                         mediaRepository.updateMediumSubtitleTrack(
                             uri = currentMediaItem.mediaId,
-                            subtitleTrackIndex = textTracks.size,
+                            subtitleTrackIndex = targetTrackIndex,
                         )
                         mediaRepository.addExternalSubtitleToMedium(
                             uri = currentMediaItem.mediaId,
@@ -1428,7 +1439,16 @@ class PlayerService : MediaSessionService() {
                 }
                 val videoState = mediaRepository.getVideoState(uri = mediaItem.mediaId)
 
-                val externalSubs = videoState?.externalSubs ?: emptyList()
+                val savedSubs = videoState?.externalSubs.orEmpty()
+                val externalSubs = withContext(Dispatchers.IO) {
+                    savedSubs.filter(::isSubtitleUriAvailable)
+                }
+                if (externalSubs != savedSubs) {
+                    mediaRepository.updateExternalSubtitles(
+                        uri = mediaItem.mediaId,
+                        subtitleUris = externalSubs,
+                    )
+                }
                 val savedAudio = videoState?.externalAudio.orEmpty()
                 val externalAudio = withContext(Dispatchers.IO) {
                     savedAudio.filter { uri ->
@@ -1452,8 +1472,10 @@ class PlayerService : MediaSessionService() {
                     emptyList()
                 }
 
-                val existingSubConfigurations =
-                    mediaItem.localConfiguration?.subtitleConfigurations ?: emptyList()
+                val existingSubConfigurations = withContext(Dispatchers.IO) {
+                    (mediaItem.localConfiguration?.subtitleConfigurations ?: emptyList())
+                        .filter { config -> isSubtitleUriAvailable(config.uri) }
+                }
                 val subConfigurations = (localSubs + externalSubs)
                     .filterNot { uri ->
                         // The configuration ID keeps the original URI if encoding conversion changed it.
@@ -1503,7 +1525,9 @@ class PlayerService : MediaSessionService() {
                                 audioTrackIndex = audioTrackIndex.takeIf {
                                     externalAudio == savedAudio
                                 },
-                                subtitleTrackIndex = subtitleTrackIndex,
+                                subtitleTrackIndex = subtitleTrackIndex.takeIf {
+                                    externalSubs == savedSubs
+                                },
                                 subtitleDelayMilliseconds = subtitleDelay,
                                 subtitleSpeed = subtitleSpeed,
                                 videoDecoderMode = mediaItem.mediaMetadata.videoDecoderMode,
@@ -1516,6 +1540,24 @@ class PlayerService : MediaSessionService() {
                 }.build().withExternalAudio(uris = externalAudio)
             }
         }.awaitAll()
+    }
+
+    private fun isSubtitleUriAvailable(uri: Uri): Boolean = when (uri.scheme?.lowercase()) {
+        ContentResolver.SCHEME_FILE -> {
+            val path = uri.path
+            !path.isNullOrBlank() && File(path).let { it.isFile && it.length() > 0L }
+        }
+
+        ContentResolver.SCHEME_CONTENT -> {
+            runCatching {
+                contentResolver.openAssetFileDescriptor(
+                    uri,
+                    "r",
+                )?.use { true } == true
+            }.getOrDefault(defaultValue = false)
+        }
+
+        else -> true
     }
 
     private fun restartVideoForHdrSwitch(player: ExoPlayer) {

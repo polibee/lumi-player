@@ -193,6 +193,14 @@ class LocalMediaRepository(
         }
     }
 
+    override suspend fun updateExternalSubtitles(uri: String, subtitleUris: List<Uri>) {
+        mediumStateDao.update(uri = uri) { state ->
+            state.copy(
+                externalSubs = UriListConverter.fromListToString(subtitleUris.distinct()),
+            )
+        }
+    }
+
     override suspend fun updateSubtitleDelay(uri: String, delay: Long) {
         mediumStateDao.update(uri = uri) { it.copy(subtitleDelayMilliseconds = delay) }
     }

@@ -136,7 +136,7 @@ internal fun MediaPlayerContent(
             val alreadyAttached = player.currentMediaItem
                 ?.localConfiguration
                 ?.subtitleConfigurations
-                ?.any { it.uri == savedUri } == true
+                ?.any { it.uri == savedUri || it.id == savedUri.toString() } == true
             autoLoadedSubtitleVideos.add(uriStr)
             if (!alreadyAttached) {
                 (player as? MediaController)?.addSubtitleTrack(savedUri)
