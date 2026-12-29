@@ -39,6 +39,9 @@
   - **Speech-to-Subtitle (ASR)**: Native Android `MediaExtractor` + `MediaCodec` audio chunking (zero FFmpeg bloat), compatible with OpenAI `/v1/audio/transcriptions` (Groq Whisper, SiliconFlow, self-hosted Speaches) with **multi-node automatic failover**.
   - **AI Bilingual Translation**: OpenAI-compatible `/v1/chat/completions` translation with styled dual-language output.
   - **Persistent Subtitle Management**: Auto-loads saved AI subtitles on replay, supports `±0.5s` timing sync, single/batch deletion, and one-click `.srt` export.
+  - **Self-Hosted Speech Recognition**: Deploy your own Faster-Whisper / Speaches GPU instance for private, unlimited transcription.
+
+    [![Vast.ai](https://img.shields.io/badge/Vast.ai-Self--Hosted%20ASR%20GPU-007AFF?style=for-the-badge)](https://cloud.vast.ai/?ref_id=91181)
 - **Privacy & Security**:
   - Biometric / fingerprint app lock with `FLAG_SECURE` recent-apps protection.
   - Optional minimalist calculator-style disguised lock screen.

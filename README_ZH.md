@@ -39,6 +39,9 @@
   - **无字幕语音识别（ASR）**：基于 Android 原生 `MediaExtractor` + `MediaCodec` 切片提取音轨（零 FFmpeg 体积膨胀），支持本地视频与 HTTP/HTTPS/WebDAV 流；兼容 OpenAI `/v1/audio/transcriptions`（Groq Whisper、硅基流动、自建 Speaches 等），支持**多节点按优先级自动降级兜底**。
   - **AI 双语字幕翻译**：兼容 OpenAI `/v1/chat/completions`，支持译文高亮 / 原文浅灰双语排版。
   - **本地持久化与管理**：生成的 `.srt` 字幕自动落盘，下次播放同一视频自动挂载；支持播放页 `±0.5s` 时间轴微调、单条/多选删除以及一键导出 `.srt`。
+  - **自托管语音识别**：如需无额度限制的私有语音识别，可部署 Faster-Whisper / Speaches 服务。
+
+    [![Vast.ai](https://img.shields.io/badge/Vast.ai-%E8%87%AA%E6%89%98%E7%AE%A1%E8%AF%AD%E9%9F%B3%E8%AF%86%E5%88%AB%20GPU-007AFF?style=for-the-badge)](https://cloud.vast.ai/?ref_id=91181)
 - **隐私与安全保护**：
   - 应用级指纹 / 生物识别锁，支持 `FLAG_SECURE` 防最近任务栏缩略图泄露。
   - 可选极简计算器样式伪装锁屏（点击 `=` 键触发指纹解锁）。
