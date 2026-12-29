@@ -10,8 +10,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -22,10 +24,11 @@ import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
 /**
- * OpenAI-compatible Whisper ASR client (`POST /v1/audio/transcriptions` with `response_format=srt`)
+ * OpenAI-compatible Whisper ASR client (`POST /v1/audio/transcriptions` with
+ * `response_format=verbose_json` and automatic fallback to `json`).
  *
- * Compatible with Groq Whisper (`whisper-large-v3-turbo`), self-hosted Faster-Whisper / Speaches
- * (with Bearer Token), and OpenAI Whisper API.
+ * Compatible with Groq Whisper (`whisper-large-v3-turbo`), SiliconFlow (`SenseVoiceSmall`),
+ * self-hosted Faster-Whisper / Speaches (with Bearer Token), and OpenAI Whisper API.
  */
 @Single
 class WhisperAsrClient(
@@ -83,60 +86,95 @@ class WhisperAsrClient(
     ): Result<List<SubtitleCue>> = withContext(ioDispatcher) {
         runCatching {
             val endpoint = resolveTranscriptionsUrl(baseUrl)
-            val multipart = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart(
-                    name = "file",
-                    filename = wavFile.name,
-                    body = wavFile.asRequestBody(WAV_MEDIA_TYPE),
-                )
-                .addFormDataPart(
-                    "model",
-                    model.trim().ifBlank { "whisper-large-v3-turbo" },
-                )
-                .addFormDataPart(
-                    "response_format",
-                    "srt",
-                )
-                .apply {
-                    if (language.isNotBlank()) {
-                        addFormDataPart(
-                            "language",
-                            language.trim(),
-                        )
-                    }
-                }
-                .build()
+            val resolvedModel = model.trim().ifBlank { "whisper-large-v3-turbo" }
 
-            val requestBuilder = Request.Builder()
-                .url(endpoint)
-                .post(multipart)
-            if (apiKey.isNotBlank()) {
-                requestBuilder.header(
-                    "Authorization",
-                    "Bearer ${apiKey.trim()}",
+            try {
+                executeWithRetry(
+                    endpoint = endpoint,
+                    wavFile = wavFile,
+                    apiKey = apiKey,
+                    model = resolvedModel,
+                    language = language,
+                    responseFormat = FORMAT_VERBOSE_JSON,
                 )
-            }
-
-            var attempt = 0
-            var lastError: Throwable? = null
-            while (attempt < MAX_ATTEMPTS) {
-                attempt++
-                try {
-                    return@runCatching executeTranscription(
-                        requestBuilder,
-                        wavFile,
+            } catch (e: AsrHttpException) {
+                if (e.statusCode == 400 || e.statusCode == 422) {
+                    executeWithRetry(
+                        endpoint = endpoint,
+                        wavFile = wavFile,
+                        apiKey = apiKey,
+                        model = resolvedModel,
+                        language = language,
+                        responseFormat = FORMAT_JSON,
                     )
-                } catch (e: CancellationException) {
+                } else {
                     throw e
-                } catch (e: Exception) {
-                    lastError = e
-                    if (!isRetryable(e) || attempt >= MAX_ATTEMPTS) throw e
                 }
-                delay(RETRY_DELAY_MS * attempt)
             }
-            throw lastError ?: IllegalStateException("ASR request failed")
         }.onFailure { if (it is CancellationException) throw it }
+    }
+
+    private suspend fun executeWithRetry(
+        endpoint: String,
+        wavFile: File,
+        apiKey: String,
+        model: String,
+        language: String,
+        responseFormat: String,
+    ): List<SubtitleCue> {
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(
+                name = "file",
+                filename = wavFile.name,
+                body = wavFile.asRequestBody(WAV_MEDIA_TYPE),
+            )
+            .addFormDataPart(
+                "model",
+                model,
+            )
+            .addFormDataPart(
+                "response_format",
+                responseFormat,
+            )
+            .apply {
+                if (language.isNotBlank()) {
+                    addFormDataPart(
+                        "language",
+                        language.trim(),
+                    )
+                }
+            }
+            .build()
+
+        val requestBuilder = Request.Builder()
+            .url(endpoint)
+            .post(multipart)
+        if (apiKey.isNotBlank()) {
+            requestBuilder.header(
+                "Authorization",
+                "Bearer ${apiKey.trim()}",
+            )
+        }
+
+        var attempt = 0
+        var lastError: Throwable? = null
+        while (attempt < MAX_ATTEMPTS) {
+            attempt++
+            try {
+                return executeTranscription(
+                    requestBuilder,
+                    wavFile,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (!isRetryable(e) || attempt >= MAX_ATTEMPTS) throw e
+            }
+            delay(RETRY_DELAY_MS * attempt)
+        }
+        throw lastError ?: IllegalStateException("ASR request failed")
     }
 
     private fun executeTranscription(
@@ -178,6 +216,8 @@ class WhisperAsrClient(
     }
 
     companion object {
+        private const val FORMAT_VERBOSE_JSON = "verbose_json"
+        private const val FORMAT_JSON = "json"
         private val WAV_MEDIA_TYPE = "audio/wav".toMediaType()
         private const val MAX_ATTEMPTS = 3
         private const val RETRY_DELAY_MS = 1_500L
@@ -212,11 +252,19 @@ class WhisperAsrClient(
             val srtCues = SubtitleParser.parse(trimmed)
             if (srtCues.isNotEmpty()) return srtCues
 
-            val plainText = if (trimmed.startsWith("{")) {
+            val jsonObj = if (trimmed.startsWith("{")) {
                 runCatching {
-                    val obj = lenientJson.parseToJsonElement(trimmed) as? JsonObject
-                    obj?.get("text")?.jsonPrimitive?.contentOrNull?.trim()
-                }.getOrNull().orEmpty()
+                    lenientJson.parseToJsonElement(trimmed) as? JsonObject
+                }.getOrNull()
+            } else {
+                null
+            }
+
+            val segmentCues = parseVerboseJsonSegments(jsonObj)
+            if (segmentCues.isNotEmpty()) return segmentCues
+
+            val plainText = if (jsonObj != null) {
+                jsonObj["text"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
             } else {
                 trimmed
             }
@@ -257,6 +305,29 @@ class WhisperAsrClient(
                     ),
                 )
                 cursorMs = endMs
+            }
+            return cues
+        }
+
+        private fun parseVerboseJsonSegments(jsonObj: JsonObject?): List<SubtitleCue> {
+            val segments = jsonObj?.get("segments") as? JsonArray ?: return emptyList()
+            val cues = mutableListOf<SubtitleCue>()
+            segments.forEach { element ->
+                val seg = element as? JsonObject ?: return@forEach
+                val text = seg["text"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+                if (text.isBlank()) return@forEach
+                val startSec = seg["start"]?.jsonPrimitive?.doubleOrNull ?: return@forEach
+                val endSec = seg["end"]?.jsonPrimitive?.doubleOrNull ?: (startSec + 1.0)
+                val startMs = (startSec * 1000.0).toLong().coerceAtLeast(0L)
+                val endMs = (endSec * 1000.0).toLong().coerceAtLeast(startMs + 200L)
+                cues.add(
+                    SubtitleCue(
+                        index = cues.size + 1,
+                        startMs = startMs,
+                        endMs = endMs,
+                        text = text,
+                    ),
+                )
             }
             return cues
         }

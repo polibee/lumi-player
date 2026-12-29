@@ -462,4 +462,102 @@ class AiSubtitleTest {
         assertTrue(styled.contains("<font color=\"#FFFFFF\">你好</font>"))
         assertTrue(styled.contains("<font color=\"#BDBDBD\">Hello</font>"))
     }
+
+    @Test
+    fun whisperAsrClientParsesVerboseJsonSegments() {
+        val verboseJson = """
+            {
+              "text": "こんにちは。お元気ですか？",
+              "segments": [
+                { "id": 0, "start": 0.5, "end": 2.25, "text": " こんにちは。" },
+                { "id": 1, "start": 2.5, "end": 4.8, "text": " お元気ですか？" }
+              ]
+            }
+        """.trimIndent()
+        val cues = WhisperAsrClient.parseTranscriptionResponse(
+            body = verboseJson,
+            fallbackDurationMs = 10_000L,
+        )
+        assertEquals(
+            2,
+            cues.size,
+        )
+        assertEquals(
+            500L,
+            cues[0].startMs,
+        )
+        assertEquals(
+            2250L,
+            cues[0].endMs,
+        )
+        assertEquals(
+            "こんにちは。",
+            cues[0].text,
+        )
+        assertEquals(
+            2500L,
+            cues[1].startMs,
+        )
+        assertEquals(
+            4800L,
+            cues[1].endMs,
+        )
+        assertEquals(
+            "お元気ですか？",
+            cues[1].text,
+        )
+    }
+
+    @Test
+    fun whisperAsrClientFallsBackFromVerboseJsonToJsonOn400() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val client = WhisperAsrClient(
+            okHttpClient = OkHttpClient(),
+            ioDispatcher = dispatcher,
+        )
+        val tempWav = Files.createTempFile(
+            "asr_fallback",
+            ".wav",
+        ).toFile()
+        tempWav.writeBytes(ByteArray(32_044))
+
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(400)
+                    .setBody(
+                        """{"error":{"message":"response_format must be one of json, text"}}""",
+                    ),
+            )
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBody("""{"text":"Hello world."}"""),
+            )
+
+            val baseUrl = server.url("/openai/v1").toString().trimEnd('/')
+            val res = client.transcribeWavToCues(
+                wavFile = tempWav,
+                baseUrl = baseUrl,
+                apiKey = "gsk-secret",
+                model = "whisper-large-v3-turbo",
+            )
+            assertTrue(res.isSuccess)
+            assertEquals(
+                "Hello world.",
+                res.getOrThrow().first().text,
+            )
+            assertEquals(
+                2,
+                server.requestCount,
+            )
+            val firstBody = server.takeRequest().body.readUtf8()
+            val secondBody = server.takeRequest().body.readUtf8()
+            assertTrue(firstBody.contains("verbose_json"))
+            assertTrue(secondBody.contains("name=\"response_format\""))
+            assertTrue(secondBody.contains("\r\n\r\njson\r\n"))
+        } finally {
+            tempWav.delete()
+        }
+    }
 }
