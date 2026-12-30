@@ -144,7 +144,8 @@ class AiSubtitleCache internal constructor(
     suspend fun findLatestForVideo(videoUri: String): File? = mutex.withLock {
         withContext(ioDispatcher) {
             if (videoUri.isBlank() || !cacheDir.exists()) return@withContext null
-            val entry = readIndexLocked()
+            val entries = migrateLegacyFileNamesLocked(readIndexLocked())
+            val entry = entries
                 .filter { it.videoUri == videoUri }
                 .maxByOrNull { it.createdAtMs }
                 ?: return@withContext null
@@ -160,7 +161,7 @@ class AiSubtitleCache internal constructor(
     suspend fun listEntries(): List<AiSubtitleEntry> = mutex.withLock {
         withContext(ioDispatcher) {
             if (!cacheDir.exists()) return@withContext emptyList()
-            val indexed = readIndexLocked()
+            val indexed = migrateLegacyFileNamesLocked(readIndexLocked())
             val validIndexed = indexed.filter { entry ->
                 val f = File(
                     cacheDir,
@@ -298,6 +299,55 @@ class AiSubtitleCache internal constructor(
             ?: 0L
     }
 
+    private fun migrateLegacyFileNamesLocked(
+        entries: List<AiSubtitleEntry>,
+    ): List<AiSubtitleEntry> {
+        if (entries.isEmpty()) return entries
+        val occupied = entries.map { it.fileName }.toMutableSet()
+        var changed = false
+        val migrated = entries.map { entry ->
+            if (!LEGACY_HASH_FILENAME_REGEX.matches(entry.fileName)) {
+                return@map entry
+            }
+            val oldFile = File(
+                cacheDir,
+                entry.fileName,
+            )
+            if (!oldFile.exists() || oldFile.length() == 0L) {
+                return@map entry
+            }
+            occupied.remove(entry.fileName)
+            val newName = buildReadableFileName(
+                videoTitle = entry.videoTitle,
+                videoUri = entry.videoUri,
+                kind = entry.kind,
+                id = entry.id,
+                occupiedNames = occupied,
+            )
+            val newFile = File(
+                cacheDir,
+                newName,
+            )
+            val renamed = if (newName != entry.fileName) {
+                oldFile.renameTo(newFile)
+            } else {
+                false
+            }
+            if (renamed) {
+                occupied.add(newName)
+                changed = true
+                entry.copy(fileName = newName)
+            } else {
+                occupied.add(entry.fileName)
+                entry
+            }
+        }
+        if (changed) {
+            writeIndexLocked(migrated)
+        }
+        return migrated
+    }
+
     private fun readIndexLocked(): List<AiSubtitleEntry> {
         if (!indexFile.exists()) return emptyList()
         return runCatching {
@@ -341,6 +391,7 @@ class AiSubtitleCache internal constructor(
         private const val CACHE_DIR_NAME = "ai_subtitles"
         private const val INDEX_FILE_NAME = "index.json"
         private const val MAX_BASE_NAME_CHARS = 48
+        private val LEGACY_HASH_FILENAME_REGEX = Regex("""^[0-9a-f]{32}\.srt$""")
         private val ILLEGAL_FILE_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F]+""")
         private val MULTI_SPACE_REGEX = Regex("""\s+""")
         private val MEDIA_EXTENSION_REGEX = Regex(

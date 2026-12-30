@@ -212,7 +212,7 @@ fun Context.getFilenameFromUri(uri: Uri): String = if (ContentResolver.SCHEME_FI
         ignoreCase = true,
     )
 ) {
-    File(uri.toString()).name
+    uri.path?.takeIf { it.isNotBlank() }?.let { File(it).name } ?: File(uri.toString()).name
 } else {
     getFilenameFromContentUri(uri = uri) ?: uri.lastPathSegment ?: ""
 }
