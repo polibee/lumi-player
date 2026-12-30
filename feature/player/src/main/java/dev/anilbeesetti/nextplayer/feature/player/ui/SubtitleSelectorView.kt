@@ -297,7 +297,27 @@ fun BoxScope.SubtitleSelectorView(
                     }
                 }
                 if (hasSavedAiSubtitle && aiSubtitleCache != null && !aiState.isRunning) {
-                    Spacer(modifier = Modifier.size(10.dp))
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            translateSubtitleLauncher.launch(
+                                arrayOf(
+                                    "application/x-subrip",
+                                    "text/vtt",
+                                    "text/plain",
+                                    "*/*",
+                                ),
+                            )
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.ai_action_pick_other_subtitle_translate,
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    Spacer(modifier = Modifier.size(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,

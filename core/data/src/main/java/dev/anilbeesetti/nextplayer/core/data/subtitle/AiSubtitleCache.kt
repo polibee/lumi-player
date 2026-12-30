@@ -5,6 +5,7 @@ import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleEntry
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleKind
 import java.io.File
+import java.net.URLDecoder
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
@@ -51,9 +52,21 @@ class AiSubtitleCache internal constructor(
             INDEX_FILE_NAME,
         )
 
-    suspend fun get(key: String): File? = withContext(ioDispatcher) {
-        val file = fileForKey(key)
-        file.takeIf { it.exists() && it.length() > 0L }
+    suspend fun get(key: String): File? = mutex.withLock {
+        withContext(ioDispatcher) {
+            if (!cacheDir.exists()) return@withContext null
+            val id = keyHash(key)
+            val indexedName = readIndexLocked().firstOrNull { it.id == id }?.fileName
+            val candidate = if (!indexedName.isNullOrBlank()) {
+                File(
+                    cacheDir,
+                    indexedName,
+                )
+            } else {
+                fileForKey(key)
+            }
+            candidate.takeIf { it.exists() && it.length() > 0L }
+        }
     }
 
     suspend fun put(
@@ -66,9 +79,19 @@ class AiSubtitleCache internal constructor(
         withContext(ioDispatcher) {
             if (!cacheDir.exists()) cacheDir.mkdirs()
             val id = keyHash(key)
+            val existingEntries = readIndexLocked()
+            val previousEntry = existingEntries.firstOrNull { it.id == id }
+            val otherEntries = existingEntries.filterNot { it.id == id }
+            val readableFileName = buildReadableFileName(
+                videoTitle = videoTitle,
+                videoUri = videoUri,
+                kind = kind,
+                id = id,
+                occupiedNames = otherEntries.map { it.fileName }.toSet(),
+            )
             val target = File(
                 cacheDir,
-                "$id.srt",
+                readableFileName,
             )
             val temp = File(
                 cacheDir,
@@ -85,15 +108,23 @@ class AiSubtitleCache internal constructor(
                 )
                 temp.delete()
             }
+            if (previousEntry != null && previousEntry.fileName != readableFileName) {
+                runCatching {
+                    File(
+                        cacheDir,
+                        previousEntry.fileName,
+                    ).delete()
+                }
+            }
 
-            val entries = readIndexLocked().filterNot { it.id == id }.toMutableList()
+            val entries = otherEntries.toMutableList()
             entries.add(
                 0,
                 AiSubtitleEntry(
                     id = id,
                     videoUri = videoUri,
                     videoTitle = videoTitle.ifBlank {
-                        videoUri.substringAfterLast('/').substringBefore('?').ifBlank { "$id.srt" }
+                        decodeTitleFromUri(videoUri).ifBlank { readableFileName }
                     },
                     fileName = target.name,
                     kind = kind,
@@ -309,6 +340,71 @@ class AiSubtitleCache internal constructor(
     companion object {
         private const val CACHE_DIR_NAME = "ai_subtitles"
         private const val INDEX_FILE_NAME = "index.json"
+        private const val MAX_BASE_NAME_CHARS = 48
+        private val ILLEGAL_FILE_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F]+""")
+        private val MULTI_SPACE_REGEX = Regex("""\s+""")
+        private val MEDIA_EXTENSION_REGEX = Regex(
+            pattern = """\.(mp4|mkv|avi|mov|webm|ts|m4v|flv|wmv|rmvb|mpg|mpeg|srt|vtt|ass|ssa)$""",
+            option = RegexOption.IGNORE_CASE,
+        )
+
+        internal fun buildReadableFileName(
+            videoTitle: String,
+            videoUri: String,
+            kind: AiSubtitleKind,
+            id: String,
+            occupiedNames: Set<String> = emptySet(),
+        ): String {
+            val rawBase = videoTitle.ifBlank { decodeTitleFromUri(videoUri) }
+            val withoutExt = MEDIA_EXTENSION_REGEX.replace(
+                rawBase.trim(),
+                "",
+            )
+            val sanitized = ILLEGAL_FILE_CHARS.replace(
+                withoutExt,
+                "_",
+            )
+                .replace(
+                    MULTI_SPACE_REGEX,
+                    " ",
+                )
+                .trim(
+                    ' ',
+                    '.',
+                    '_',
+                    '-',
+                )
+                .take(MAX_BASE_NAME_CHARS)
+                .trim(
+                    ' ',
+                    '.',
+                    '_',
+                    '-',
+                )
+                .ifBlank { "subtitle" }
+
+            val tag = when (kind) {
+                AiSubtitleKind.ASR -> "ai-asr"
+                AiSubtitleKind.TRANSLATED -> "ai-bilingual"
+            }
+            val preferred = "$sanitized.$tag.srt"
+            return if (preferred !in occupiedNames) {
+                preferred
+            } else {
+                "${sanitized}_${id.take(4)}.$tag.srt"
+            }
+        }
+
+        private fun decodeTitleFromUri(videoUri: String): String {
+            val segment = videoUri.substringBefore('?').substringAfterLast('/')
+            if (segment.isBlank()) return ""
+            return runCatching {
+                URLDecoder.decode(
+                    segment,
+                    Charsets.UTF_8.name(),
+                )
+            }.getOrDefault(segment)
+        }
 
         fun createForTesting(cacheDir: File, ioDispatcher: CoroutineDispatcher): AiSubtitleCache =
             AiSubtitleCache(

@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.data.subtitle
 
+import dev.anilbeesetti.nextplayer.core.model.AiSubtitleKind
 import dev.anilbeesetti.nextplayer.core.model.SubtitleBilingualMode
 import dev.anilbeesetti.nextplayer.core.model.SubtitleCue
 import java.io.File
@@ -558,6 +559,61 @@ class AiSubtitleTest {
             assertTrue(secondBody.contains("\r\n\r\njson\r\n"))
         } finally {
             tempWav.delete()
+        }
+    }
+
+    @Test
+    fun aiSubtitleCacheUsesReadableFileNamesAndAvoidsCollisions() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val tempDir = Files.createTempDirectory("ai_sub_readable").toFile()
+        try {
+            val cache = AiSubtitleCache.createForTesting(
+                cacheDir = tempDir,
+                ioDispatcher = dispatcher,
+            )
+            val asrFile = cache.put(
+                key = "key-asr",
+                srtContent = "1\n00:00:00,000 --> 00:00:02,000\nHello\n",
+                videoUri = "content://media/external/video/10",
+                videoTitle = "Big Buck Bunny: 2008.mp4",
+                kind = AiSubtitleKind.ASR,
+            )
+            assertEquals(
+                "Big Buck Bunny_ 2008.ai-asr.srt",
+                asrFile.name,
+            )
+            assertEquals(
+                asrFile.name,
+                cache.get("key-asr")?.name,
+            )
+
+            val biFile = cache.put(
+                key = "key-bi-1",
+                srtContent = "1\n00:00:00,000 --> 00:00:02,000\n你好\n",
+                videoUri = "content://media/external/video/10",
+                videoTitle = "Big Buck Bunny: 2008.mp4",
+                kind = AiSubtitleKind.TRANSLATED,
+            )
+            assertEquals(
+                "Big Buck Bunny_ 2008.ai-bilingual.srt",
+                biFile.name,
+            )
+
+            val biFile2 = cache.put(
+                key = "key-bi-2",
+                srtContent = "1\n00:00:00,000 --> 00:00:02,000\nBonjour\n",
+                videoUri = "content://media/external/video/10",
+                videoTitle = "Big Buck Bunny: 2008.mp4",
+                kind = AiSubtitleKind.TRANSLATED,
+            )
+            assertTrue(biFile2.name.startsWith("Big Buck Bunny_ 2008_"))
+            assertTrue(biFile2.name.endsWith(".ai-bilingual.srt"))
+            assertEquals(
+                biFile2.name,
+                cache.get("key-bi-2")?.name,
+            )
+        } finally {
+            tempDir.deleteRecursively()
         }
     }
 }
