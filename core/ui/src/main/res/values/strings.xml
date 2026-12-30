@@ -707,6 +707,11 @@
     <string name="ai_asr_add_groq">Add Groq (Free)</string>
     <string name="ai_asr_add_siliconflow">Add SiliconFlow</string>
     <string name="ai_asr_add_selfhosted">Add Self-Hosted</string>
+    <string name="ai_asr_add_openrouter">Add OpenRouter</string>
+    <string name="ai_asr_rate_limit_tier">Rate Limit Mode</string>
+    <string name="ai_asr_tier_free">Free (Throttled)</string>
+    <string name="ai_asr_tier_paid">Paid (Fast)</string>
+    <string name="ai_asr_tier_hint">Free mode throttles between chunks (10 RPM safe) and fails over to backup nodes when hourly/daily quota is reached. Paid mode runs at full speed.</string>
     <string name="ai_asr_node_name">Node Name</string>
     <string name="ai_asr_node_editor_title">Configure ASR Node</string>
     <string name="ai_asr_delete_node">Delete Node</string>
@@ -765,6 +770,7 @@
     <string name="about_upstream_title">Forked from Next Player</string>
     <string name="about_upstream_desc">Upstream project by Anil Beesetti (GPLv3)</string>
     <string name="ai_action_translate_subtitle">AI Bilingual Translate</string>
+    <string name="ai_action_pick_other_subtitle_translate">Pick another subtitle file…</string>
     <string name="ai_action_generate_subtitle">AI Generate Subtitles</string>
     <string name="ai_stage_extracting">Extracting audio %1$d/%2$d…</string>
     <string name="ai_stage_transcribing">Transcribing audio %1$d/%2$d…</string>

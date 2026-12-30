@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.data.subtitle
 
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
+import dev.anilbeesetti.nextplayer.core.model.AsrRateLimitTier
 import dev.anilbeesetti.nextplayer.core.model.SubtitleCue
 import java.io.File
 import java.io.IOException
@@ -83,6 +84,7 @@ class WhisperAsrClient(
         apiKey: String,
         model: String,
         language: String = "",
+        rateLimitTier: AsrRateLimitTier = AsrRateLimitTier.FREE,
     ): Result<List<SubtitleCue>> = withContext(ioDispatcher) {
         runCatching {
             val endpoint = resolveTranscriptionsUrl(baseUrl)
@@ -96,6 +98,7 @@ class WhisperAsrClient(
                     model = resolvedModel,
                     language = language,
                     responseFormat = FORMAT_VERBOSE_JSON,
+                    rateLimitTier = rateLimitTier,
                 )
             } catch (e: AsrHttpException) {
                 if (e.statusCode == 400 || e.statusCode == 422) {
@@ -106,6 +109,7 @@ class WhisperAsrClient(
                         model = resolvedModel,
                         language = language,
                         responseFormat = FORMAT_JSON,
+                        rateLimitTier = rateLimitTier,
                     )
                 } else {
                     throw e
@@ -121,6 +125,7 @@ class WhisperAsrClient(
         model: String,
         language: String,
         responseFormat: String,
+        rateLimitTier: AsrRateLimitTier,
     ): List<SubtitleCue> {
         val multipart = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
@@ -156,6 +161,16 @@ class WhisperAsrClient(
                 "Bearer ${apiKey.trim()}",
             )
         }
+        if (endpoint.contains(
+                "openrouter.ai",
+                ignoreCase = true,
+            )
+        ) {
+            requestBuilder.header(
+                "X-Title",
+                "Lumi Player",
+            )
+        }
 
         var attempt = 0
         var lastError: Throwable? = null
@@ -171,8 +186,13 @@ class WhisperAsrClient(
             } catch (e: Exception) {
                 lastError = e
                 if (!isRetryable(e) || attempt >= MAX_ATTEMPTS) throw e
+                val waitMs = computeRetryDelayMs(
+                    error = e,
+                    attempt = attempt,
+                    rateLimitTier = rateLimitTier,
+                )
+                delay(waitMs)
             }
-            delay(RETRY_DELAY_MS * attempt)
         }
         throw lastError ?: IllegalStateException("ASR request failed")
     }
@@ -188,9 +208,14 @@ class WhisperAsrClient(
             )
         }
         if (!response.isSuccessful) {
+            val retryAfterSec = response.header("Retry-After")
+                ?.trim()
+                ?.toDoubleOrNull()
+                ?.toLong()
             throw AsrHttpException(
-                response.code,
-                "ASR HTTP ${response.code}: ${body.take(240)}",
+                statusCode = response.code,
+                retryAfterSeconds = retryAfterSec,
+                message = "ASR HTTP ${response.code}: ${body.take(240)}",
             )
         }
         val estimatedDurationMs = estimateWavDurationMs(wavFile)
@@ -200,19 +225,47 @@ class WhisperAsrClient(
         )
     }
 
-    private class AsrHttpException(val statusCode: Int, message: String) :
-        IllegalStateException(message)
+    private class AsrHttpException(
+        val statusCode: Int,
+        val retryAfterSeconds: Long? = null,
+        message: String,
+    ) : IllegalStateException(message)
 
     private fun isRetryable(error: Throwable): Boolean = when (error) {
         // Connection resets ("stream was reset: PROTOCOL_ERROR"), socket timeouts, etc.
         is IOException -> true
 
-        is AsrHttpException ->
+        is AsrHttpException -> when {
+            error.statusCode == 429 &&
+                error.retryAfterSeconds != null &&
+                error.retryAfterSeconds > MAX_RETRY_AFTER_WAIT_SECONDS -> false
+
             error.statusCode == 408 ||
                 error.statusCode == 429 ||
-                error.statusCode >= 500
+                error.statusCode >= 500 -> true
+
+            else -> false
+        }
 
         else -> false
+    }
+
+    private fun computeRetryDelayMs(
+        error: Throwable,
+        attempt: Int,
+        rateLimitTier: AsrRateLimitTier,
+    ): Long {
+        if (error is AsrHttpException && error.statusCode == 429) {
+            error.retryAfterSeconds?.let { sec ->
+                return (sec.coerceAtLeast(1L) + 1L) * 1_000L
+            }
+            return if (rateLimitTier == AsrRateLimitTier.FREE) {
+                FREE_TIER_429_DELAY_MS * attempt
+            } else {
+                RETRY_DELAY_MS * attempt
+            }
+        }
+        return RETRY_DELAY_MS * attempt
     }
 
     companion object {
@@ -221,6 +274,8 @@ class WhisperAsrClient(
         private val WAV_MEDIA_TYPE = "audio/wav".toMediaType()
         private const val MAX_ATTEMPTS = 3
         private const val RETRY_DELAY_MS = 1_500L
+        private const val FREE_TIER_429_DELAY_MS = 6_500L
+        private const val MAX_RETRY_AFTER_WAIT_SECONDS = 65L
         private val lenientJson = Json {
             ignoreUnknownKeys = true
             isLenient = true

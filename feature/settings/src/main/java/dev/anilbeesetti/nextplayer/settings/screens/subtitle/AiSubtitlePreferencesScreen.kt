@@ -55,6 +55,7 @@ import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleEntry
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleKind
 import dev.anilbeesetti.nextplayer.core.model.AsrProviderProfile
+import dev.anilbeesetti.nextplayer.core.model.AsrRateLimitTier
 import dev.anilbeesetti.nextplayer.core.model.SubtitleBilingualMode
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.AppleBadgeTone
@@ -306,6 +307,14 @@ private fun TranslateConfigSection(
                         ),
                     )
                 }
+                PresetChip("OpenRouter") {
+                    onAction(
+                        AiSubtitleAction.ApplyTranslatePreset(
+                            baseUrl = AsrProviderProfile.OPENROUTER_BASE_URL,
+                            model = "google/gemini-2.0-flash-exp:free",
+                        ),
+                    )
+                }
                 PresetChip("SiliconFlow") {
                     onAction(
                         AiSubtitleAction.ApplyTranslatePreset(
@@ -449,6 +458,18 @@ private fun AsrConfigSection(
                                 },
                                 tone = if (index == 0) AppleBadgeTone.Blue else AppleBadgeTone.Teal,
                             )
+                            ApplePillBadge(
+                                text = if (profile.rateLimitTier == AsrRateLimitTier.PAID) {
+                                    "Paid"
+                                } else {
+                                    "Free"
+                                },
+                                tone = if (profile.rateLimitTier == AsrRateLimitTier.PAID) {
+                                    AppleBadgeTone.Green
+                                } else {
+                                    AppleBadgeTone.Orange
+                                },
+                            )
                             Text(
                                 text = profile.name,
                                 style = MaterialTheme.typography.titleSmall,
@@ -553,6 +574,14 @@ private fun AsrConfigSection(
                     text = stringResource(R.string.ai_asr_add_siliconflow),
                     onClick = {
                         onAction(AiSubtitleAction.OpenAddAsrNode(AsrPresetType.SILICONFLOW))
+                    },
+                    style = AppleButtonStyle.Neutral,
+                    compact = true,
+                )
+                ApplePrimaryButton(
+                    text = stringResource(R.string.ai_asr_add_openrouter),
+                    onClick = {
+                        onAction(AiSubtitleAction.OpenAddAsrNode(AsrPresetType.OPENROUTER))
                     },
                     style = AppleButtonStyle.Neutral,
                     compact = true,
@@ -687,6 +716,35 @@ private fun AsrNodeEditorSheet(
                 label = stringResource(R.string.ai_model),
                 placeholder = "whisper-large-v3-turbo",
             )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(R.string.ai_asr_rate_limit_tier),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = appleColors.secondaryLabel,
+                )
+                AppleSegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.ai_asr_tier_free),
+                        stringResource(R.string.ai_asr_tier_paid),
+                    ),
+                    selectedIndex = if (draft.rateLimitTier == AsrRateLimitTier.PAID) 1 else 0,
+                    onSelect = { idx ->
+                        val tier = if (idx == 1) {
+                            AsrRateLimitTier.PAID
+                        } else {
+                            AsrRateLimitTier.FREE
+                        }
+                        onAction(
+                            AiSubtitleAction.UpdateAsrDraft(draft.copy(rateLimitTier = tier)),
+                        )
+                    },
+                )
+                Text(
+                    text = stringResource(R.string.ai_asr_tier_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = appleColors.tertiaryLabel,
+                )
+            }
 
             TestStatusCard(status = testStatus)
 

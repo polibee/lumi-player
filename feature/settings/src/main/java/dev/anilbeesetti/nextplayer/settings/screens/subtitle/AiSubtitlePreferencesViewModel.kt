@@ -7,6 +7,7 @@ import dev.anilbeesetti.nextplayer.core.data.subtitle.AiSubtitleTranslator
 import dev.anilbeesetti.nextplayer.core.data.subtitle.WhisperAsrClient
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleEntry
 import dev.anilbeesetti.nextplayer.core.model.AsrProviderProfile
+import dev.anilbeesetti.nextplayer.core.model.AsrRateLimitTier
 import dev.anilbeesetti.nextplayer.core.model.SubtitleBilingualMode
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import java.util.UUID
@@ -192,6 +193,7 @@ class AiSubtitlePreferencesViewModel(
                         apiKey = "",
                         model = AsrProviderProfile.GROQ_MODEL,
                         enabled = true,
+                        rateLimitTier = AsrRateLimitTier.FREE,
                     )
 
                     AsrPresetType.SILICONFLOW -> AsrProviderProfile(
@@ -201,6 +203,17 @@ class AiSubtitlePreferencesViewModel(
                         apiKey = "",
                         model = AsrProviderProfile.SILICONFLOW_MODEL,
                         enabled = true,
+                        rateLimitTier = AsrRateLimitTier.FREE,
+                    )
+
+                    AsrPresetType.OPENROUTER -> AsrProviderProfile(
+                        id = UUID.randomUUID().toString(),
+                        name = "OpenRouter",
+                        baseUrl = AsrProviderProfile.OPENROUTER_BASE_URL,
+                        apiKey = "",
+                        model = AsrProviderProfile.OPENROUTER_ASR_MODEL,
+                        enabled = true,
+                        rateLimitTier = AsrRateLimitTier.FREE,
                     )
 
                     AsrPresetType.SELF_HOSTED -> AsrProviderProfile(
@@ -210,6 +223,7 @@ class AiSubtitlePreferencesViewModel(
                         apiKey = "",
                         model = AsrProviderProfile.SPEACHES_DEFAULT_MODEL,
                         enabled = true,
+                        rateLimitTier = AsrRateLimitTier.PAID,
                     )
                 }
                 stateInternal.update {
@@ -543,5 +557,6 @@ sealed interface AiSubtitleAction {
 enum class AsrPresetType {
     GROQ,
     SILICONFLOW,
+    OPENROUTER,
     SELF_HOSTED,
 }

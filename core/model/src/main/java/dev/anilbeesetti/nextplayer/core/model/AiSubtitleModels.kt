@@ -10,6 +10,12 @@ enum class SubtitleBilingualMode {
 }
 
 @Serializable
+enum class AsrRateLimitTier {
+    FREE,
+    PAID,
+}
+
+@Serializable
 data class AsrProviderProfile(
     val id: String,
     val name: String,
@@ -17,12 +23,15 @@ data class AsrProviderProfile(
     val apiKey: String = "",
     val model: String = "whisper-large-v3-turbo",
     val enabled: Boolean = true,
+    val rateLimitTier: AsrRateLimitTier = AsrRateLimitTier.FREE,
 ) {
     companion object {
         const val GROQ_BASE_URL = "https://api.groq.com/openai/v1"
         const val GROQ_MODEL = "whisper-large-v3-turbo"
         const val SILICONFLOW_BASE_URL = "https://api.siliconflow.cn/v1"
         const val SILICONFLOW_MODEL = "FunAudioLLM/SenseVoiceSmall"
+        const val OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+        const val OPENROUTER_ASR_MODEL = "openai/whisper-large-v3-turbo"
         const val SPEACHES_DEFAULT_MODEL = "Systran/faster-whisper-small"
     }
 }

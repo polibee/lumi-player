@@ -674,6 +674,11 @@
     <string name="ai_asr_add_groq">添加 Groq 免费</string>
     <string name="ai_asr_add_siliconflow">添加硅基流动</string>
     <string name="ai_asr_add_selfhosted">添加自建服务</string>
+    <string name="ai_asr_add_openrouter">添加 OpenRouter</string>
+    <string name="ai_asr_rate_limit_tier">速率限制模式</string>
+    <string name="ai_asr_tier_free">免费版（限速保护）</string>
+    <string name="ai_asr_tier_paid">付费版（全速）</string>
+    <string name="ai_asr_tier_hint">免费版会在分片间自动限速（适配 Groq 10 RPM），遇到小时/日额度耗尽时自动切到备用节点；付费版无人工等待。</string>
     <string name="ai_asr_node_name">节点名称</string>
     <string name="ai_asr_node_editor_title">配置语音识别节点</string>
     <string name="ai_asr_delete_node">删除节点</string>
@@ -732,6 +737,7 @@
     <string name="about_upstream_title">基于 Next Player 二次开发</string>
     <string name="about_upstream_desc">上游开源项目 anilbeesetti/nextplayer (GPLv3)</string>
     <string name="ai_action_translate_subtitle">AI 双语翻译字幕</string>
+    <string name="ai_action_pick_other_subtitle_translate">选择其他字幕文件翻译…</string>
     <string name="ai_action_generate_subtitle">AI 语音生成字幕</string>
     <string name="ai_stage_extracting">正在提取音轨 %1$d/%2$d…</string>
     <string name="ai_stage_transcribing">正在语音识别 %1$d/%2$d…</string>

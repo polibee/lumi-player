@@ -9,6 +9,7 @@ import dev.anilbeesetti.nextplayer.core.model.AiSubtitleKind
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleStage
 import dev.anilbeesetti.nextplayer.core.model.AiSubtitleTaskState
 import dev.anilbeesetti.nextplayer.core.model.AsrProviderProfile
+import dev.anilbeesetti.nextplayer.core.model.AsrRateLimitTier
 import dev.anilbeesetti.nextplayer.core.model.SubtitleCue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -250,15 +252,20 @@ class AiSubtitlePipeline(
                 }
 
                 val chunkResults = mutableListOf<Pair<Long, List<SubtitleCue>>>()
+                var lastTierUsed: AsrRateLimitTier? = null
                 chunks.forEachIndexed { idx, chunk ->
+                    if (idx > 0 && lastTierUsed == AsrRateLimitTier.FREE) {
+                        delay(FREE_TIER_CHUNK_PACING_MS)
+                    }
                     try {
-                        val cues = transcribeChunkWithFailover(
+                        val (cues, usedTier) = transcribeChunkWithFailover(
                             wavFile = chunk.file,
                             chunkIndex = idx,
                             totalChunks = chunks.size,
                             profiles = activeProfiles,
                             language = prefs.aiAsrLanguage,
                         )
+                        lastTierUsed = usedTier
                         chunkResults.add(chunk.offsetMs to cues)
                     } finally {
                         runCatching { chunk.file.delete() }
@@ -352,7 +359,7 @@ class AiSubtitlePipeline(
         totalChunks: Int,
         profiles: List<AsrProviderProfile>,
         language: String,
-    ): List<SubtitleCue> {
+    ): Pair<List<SubtitleCue>, AsrRateLimitTier> {
         var lastError: Throwable? = null
         for (profile in profiles) {
             currentCoroutineContext().ensureActive()
@@ -368,9 +375,10 @@ class AiSubtitlePipeline(
                 apiKey = profile.apiKey,
                 model = profile.model,
                 language = language,
+                rateLimitTier = profile.rateLimitTier,
             )
             if (result.isSuccess) {
-                return result.getOrThrow()
+                return result.getOrThrow() to profile.rateLimitTier
             }
             val err = result.exceptionOrNull()
             if (err is CancellationException) throw err
@@ -407,5 +415,10 @@ class AiSubtitlePipeline(
         withContext(Dispatchers.Main) {
             onCompleted(uri)
         }
+    }
+
+    companion object {
+        // Respects Groq free tier 10 RPM limit (1 request every 6s) between sequential chunks.
+        private const val FREE_TIER_CHUNK_PACING_MS = 6_200L
     }
 }

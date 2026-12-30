@@ -218,14 +218,47 @@ fun BoxScope.SubtitleSelectorView(
                         modifier = Modifier.weight(1f),
                         enabled = !aiState.isRunning,
                         onClick = {
-                            translateSubtitleLauncher.launch(
-                                arrayOf(
-                                    "application/x-subrip",
-                                    "text/vtt",
-                                    "text/plain",
-                                    "*/*",
-                                ),
-                            )
+                            coroutineScope.launch {
+                                val cachedFile = if (
+                                    aiSubtitleCache != null && currentVideoUriStr.isNotBlank()
+                                ) {
+                                    aiSubtitleCache.findLatestForVideo(currentVideoUriStr)
+                                } else {
+                                    null
+                                }
+                                val autoUri = cachedFile?.let { android.net.Uri.fromFile(it) }
+                                    ?: player.currentMediaItem
+                                        ?.localConfiguration
+                                        ?.subtitleConfigurations
+                                        ?.lastOrNull { cfg ->
+                                            val s = cfg.uri.scheme?.lowercase()
+                                            s == "file" || s == "content"
+                                        }
+                                        ?.uri
+                                if (autoUri != null) {
+                                    aiPipeline.translateExternalSubtitle(
+                                        subtitleUri = autoUri,
+                                        videoUri = currentVideoUriStr,
+                                        videoTitle = currentVideoTitle,
+                                    ) { outUri ->
+                                        (player as? MediaController)?.addSubtitleTrack(outUri)
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.ai_stage_done),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                } else {
+                                    translateSubtitleLauncher.launch(
+                                        arrayOf(
+                                            "application/x-subrip",
+                                            "text/vtt",
+                                            "text/plain",
+                                            "*/*",
+                                        ),
+                                    )
+                                }
+                            }
                         },
                     ) {
                         Text(
