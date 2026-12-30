@@ -268,7 +268,7 @@ class AiSubtitleTranslator(
         ) {
             builder.header(
                 "X-Title",
-                "Lumi Player",
+                "KleroPlay",
             )
         }
         client.newCall(builder.build()).execute().use { response ->

@@ -1,12 +1,14 @@
 <p align="center">
-  <img src="docs/logo.png" width="112" alt="Lumi Player Logo" />
+  <img src="docs/logo.png" width="112" alt="KleroPlay Logo" />
 </p>
 
-# Lumi Player（微光播放器）
+# KleroPlay（澄帧播放器）
 
 **简体中文** | [English](README.md)
 
-**Lumi Player** 是一款基于 Kotlin、Jetpack Compose 与 AndroidX Media3 (ExoPlayer) 构建的极简浅色风格开源安卓视频播放器。
+> **更名说明**：本项目原名 **Lumi Player**（旧包名 `io.github.lumiplayer.app`），为避免与现有同名播放器冲突，现正式更名为 **KleroPlay（澄帧播放器）**，包名同步更换为 `io.github.polibee.kleroplay`。旧版用户请直接安装新版（因包名变更无法直接覆盖安装）。
+
+**KleroPlay** 是一款基于 Kotlin、Jetpack Compose 与 AndroidX Media3 (ExoPlayer) 构建的极简浅色风格开源安卓视频播放器。
 
 > **开源声明**：本项目基于 [Next Player](https://github.com/anilbeesetti/nextplayer) 二次开发，继续遵循 **GNU General Public License v3.0 (GPLv3)** 开源协议。
 
@@ -63,7 +65,7 @@
 
 ## 免责声明与技术中立原则
 
-Lumi Player 仅作为纯粹的**本地与用户自配置网络媒体播放器工具**，不内置、不提供、不推荐任何视频片源或第三方非官方数据接口。用户自行填写的 API Key、服务器地址及播放的媒体内容均由用户本人负责。
+KleroPlay 仅作为纯粹的**本地与用户自配置网络媒体播放器工具**，不内置、不提供、不推荐任何视频片源或第三方非官方数据接口。用户自行填写的 API Key、服务器地址及播放的媒体内容均由用户本人负责。
 
 ---
 

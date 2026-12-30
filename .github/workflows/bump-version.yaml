@@ -42,5 +42,5 @@ jobs:
           commit-message: "Bump Android version to ${{ env.VERSION_NAME }} (code: ${{ env.VERSION_CODE }})"
           branch: "bump/v${{ env.VERSION_NAME }}"
           title: "Version bump: ${{ env.VERSION_NAME }} (code: ${{ env.VERSION_CODE }})"
-          body: "Automated version update for Lumi Player to version ${{ env.VERSION_NAME }} with version code ${{ env.VERSION_CODE }}"
+          body: "Automated version update for KleroPlay to version ${{ env.VERSION_NAME }} with version code ${{ env.VERSION_CODE }}"
           base: "main"

@@ -30,10 +30,10 @@
     <string name="double_tap_description">选择双击手势操作</string>
     <string name="fast_seek_description">跳转到最近的关键帧而非精确帧</string>
     <string name="no_videos_found">未找到视频</string>
-    <string name="permission_info">Lumi Player 应用需要“%1$s”权限以访问和播放媒体。没有它，则无法访问和播放媒体。要使用应用的完整功能，请授予此权限。</string>
+    <string name="permission_info">KleroPlay 应用需要“%1$s”权限以访问和播放媒体。没有它，则无法访问和播放媒体。要使用应用的完整功能，请授予此权限。</string>
     <string name="permission_not_granted">未授予权限</string>
     <string name="permission_request">权限请求</string>
-    <string name="permission_settings">Lumi Player 应用需要“%1$s”权限以访问和播放媒体。没有它，则无法访问和播放媒体。由于已永久拒绝了此权限，要使用应用的完整功能，请在设置中授予此权限。</string>
+    <string name="permission_settings">KleroPlay 应用需要“%1$s”权限以访问和播放媒体。没有它，则无法访问和播放媒体。由于已永久拒绝了此权限，要使用应用的完整功能，请在设置中授予此权限。</string>
     <string name="player_controls_exit">向上导航</string>
     <string name="player_controls_next">下一个</string>
     <string name="player_controls_play_pause">播放/暂停</string>
@@ -56,7 +56,7 @@
     <string name="dark_theme">深色主题</string>
     <string name="dynamic_theme">动态配色主题</string>
     <string name="sort">排序</string>
-    <string name="title_activity_player">Lumi Player 活动</string>
+    <string name="title_activity_player">KleroPlay 活动</string>
     <string name="unknown_error">发生未知错误</string>
     <string name="playback">播放</string>
     <string name="interface_name">界面</string>
@@ -636,7 +636,7 @@
     <string name="app_lock_section">隐私与安全</string>
     <string name="app_lock_title">应用指纹锁</string>
     <string name="app_lock_desc">打开应用或从后台返回时需指纹验证，并隐藏多任务预览画面</string>
-    <string name="app_lock_prompt_title">解锁 Lumi Player</string>
+    <string name="app_lock_prompt_title">解锁 KleroPlay</string>
     <string name="app_lock_prompt_subtitle">验证指纹后即可浏览视频库</string>
     <string name="app_lock_unlock_button">指纹解锁</string>
     <string name="app_lock_unavailable">请先在系统设置中录入指纹或开启锁屏密码</string>

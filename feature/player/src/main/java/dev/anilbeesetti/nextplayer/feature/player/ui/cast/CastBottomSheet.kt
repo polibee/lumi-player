@@ -576,7 +576,7 @@ private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     clipboard?.setPrimaryClip(
         ClipData.newPlainText(
-            "Lumi Player Cast",
+            "KleroPlay Cast",
             text,
         ),
     )

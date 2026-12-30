@@ -1,12 +1,14 @@
 <p align="center">
-  <img src="docs/logo.png" width="112" alt="Lumi Player Logo" />
+  <img src="docs/logo.png" width="112" alt="KleroPlay Logo" />
 </p>
 
-# Lumi Player
+# KleroPlay
 
 [简体中文](README_ZH.md) | **English**
 
-**Lumi Player** is a clean, minimalist, open-source Android video player built with Kotlin, Jetpack Compose, and AndroidX Media3 (ExoPlayer).
+> **Rename Notice:** Formerly known as **Lumi Player** (`io.github.lumiplayer.app`). Renamed to **KleroPlay** (`io.github.polibee.kleroplay`) to avoid naming collisions with existing media players. If you previously installed Lumi Player, please uninstall it or install KleroPlay alongside it.
+
+**KleroPlay** is a clean, minimalist, open-source Android video player built with Kotlin, Jetpack Compose, and AndroidX Media3 (ExoPlayer).
 
 > **Attribution:** Forked from [Next Player](https://github.com/anilbeesetti/nextplayer) and licensed under the **GNU General Public License v3.0 (GPLv3)**.
 
@@ -20,7 +22,7 @@
 
 | AI Subtitles & Translation | About | Media Library |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/en/05_ai_subtitles.png" width="240" alt="AI Subtitles" /> | <img src="docs/screenshots/en/06_about.png" width="240" alt="About Lumi Player" /> | <img src="docs/screenshots/en/01_media.png" width="240" alt="Media Library" /> |
+| <img src="docs/screenshots/en/05_ai_subtitles.png" width="240" alt="AI Subtitles" /> | <img src="docs/screenshots/en/06_about.png" width="240" alt="About KleroPlay" /> | <img src="docs/screenshots/en/01_media.png" width="240" alt="Media Library" /> |
 
 ---
 
@@ -63,7 +65,7 @@ Requires **JDK 17** and **Android SDK**.
 
 ## Disclaimer & Technology Neutrality
 
-Lumi Player is strictly a **local and user-configured network media player**. It does **not** bundle, host, promote, or provide any media content, video streams, or unofficial third-party metadata endpoints. Users are solely responsible for any API keys, servers, or media files they configure.
+KleroPlay is strictly a **local and user-configured network media player**. It does **not** bundle, host, promote, or provide any media content, video streams, or unofficial third-party metadata endpoints. Users are solely responsible for any API keys, servers, or media files they configure.
 
 ---
 

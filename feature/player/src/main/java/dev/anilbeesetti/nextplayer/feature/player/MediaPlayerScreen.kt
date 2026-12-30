@@ -361,7 +361,7 @@ internal fun MediaPlayerContent(
         val currentTitle = state.renamedVideoTitles[currentUri]
             ?: currentItem?.mediaMetadata?.title?.toString()
             ?: currentUri?.lastPathSegment
-            ?: "Lumi Player Video"
+            ?: "KleroPlay Video"
         val currentMime = currentItem?.localConfiguration?.mimeType
 
         CastBottomSheet(

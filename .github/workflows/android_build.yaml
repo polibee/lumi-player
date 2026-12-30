@@ -72,30 +72,30 @@ jobs:
         if: ${{ inputs.run_lint }}
         run: ./gradlew ktlintCheck
 
-      - name: Upload artifact lumi-player-universal.apk
+      - name: Upload artifact kleroplay-universal.apk
         uses: actions/upload-artifact@v7
         with:
-          name: lumi-player-universal-${{ inputs.build_type }}.apk
+          name: kleroplay-universal-${{ inputs.build_type }}.apk
           path: ./app/build/outputs/apk/${{ inputs.build_type }}/app-universal-${{ inputs.build_type }}.apk
-      - name: Upload artifact lumi-player-arm64-v8a.apk
+      - name: Upload artifact kleroplay-arm64-v8a.apk
         uses: actions/upload-artifact@v7
         with:
-          name: lumi-player-arm64-v8a-${{ inputs.build_type }}.apk
+          name: kleroplay-arm64-v8a-${{ inputs.build_type }}.apk
           path: ./app/build/outputs/apk/${{ inputs.build_type }}/app-arm64-v8a-${{ inputs.build_type }}.apk
-      - name: Upload artifact lumi-player-armeabi-v7a.apk
+      - name: Upload artifact kleroplay-armeabi-v7a.apk
         uses: actions/upload-artifact@v7
         with:
-          name: lumi-player-armeabi-v7a-${{ inputs.build_type }}.apk
+          name: kleroplay-armeabi-v7a-${{ inputs.build_type }}.apk
           path: ./app/build/outputs/apk/${{ inputs.build_type }}/app-armeabi-v7a-${{ inputs.build_type }}.apk
-      - name: Upload artifact lumi-player-x86_64.apk
+      - name: Upload artifact kleroplay-x86_64.apk
         uses: actions/upload-artifact@v7
         with:
-          name: lumi-player-x86_64-${{ inputs.build_type }}.apk
+          name: kleroplay-x86_64-${{ inputs.build_type }}.apk
           path: ./app/build/outputs/apk/${{ inputs.build_type }}/app-x86_64-${{ inputs.build_type }}.apk
-      - name: Upload artifact lumi-player-x86.apk
+      - name: Upload artifact kleroplay-x86.apk
         uses: actions/upload-artifact@v7
         with:
-          name: lumi-player-x86-${{ inputs.build_type }}.apk
+          name: kleroplay-x86-${{ inputs.build_type }}.apk
           path: ./app/build/outputs/apk/${{ inputs.build_type }}/app-x86-${{ inputs.build_type }}.apk
 
       - name: Upload build reports

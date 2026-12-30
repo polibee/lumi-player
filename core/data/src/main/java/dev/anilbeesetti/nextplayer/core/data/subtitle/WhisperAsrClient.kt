@@ -168,7 +168,7 @@ class WhisperAsrClient(
         ) {
             requestBuilder.header(
                 "X-Title",
-                "Lumi Player",
+                "KleroPlay",
             )
         }
 
