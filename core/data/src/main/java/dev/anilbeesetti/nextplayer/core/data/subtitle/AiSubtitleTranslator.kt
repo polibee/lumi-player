@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.data.subtitle
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.model.SubtitleCue
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -150,7 +151,7 @@ class AiSubtitleTranslator(
                 )
             }
             result
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     private suspend fun translateBatchWithRetry(
@@ -241,6 +242,7 @@ class AiSubtitleTranslator(
             }
             if (attempt.isSuccess) return attempt.getOrThrow()
             lastError = attempt.exceptionOrNull()
+            if (lastError is CancellationException) throw lastError
         }
         throw lastError ?: IllegalStateException("AI translation failed")
     }
@@ -257,6 +259,16 @@ class AiSubtitleTranslator(
             builder.header(
                 "Authorization",
                 "Bearer $apiKey",
+            )
+        }
+        if (endpoint.contains(
+                "openrouter.ai",
+                ignoreCase = true,
+            )
+        ) {
+            builder.header(
+                "X-Title",
+                "Lumi Player",
             )
         }
         client.newCall(builder.build()).execute().use { response ->

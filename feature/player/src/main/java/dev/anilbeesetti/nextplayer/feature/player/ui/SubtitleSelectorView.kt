@@ -296,7 +296,14 @@ fun BoxScope.SubtitleSelectorView(
                         )
                     }
                 }
-                if (hasSavedAiSubtitle && aiSubtitleCache != null && !aiState.isRunning) {
+                val hasAttachedLocalSubtitle = player.currentMediaItem
+                    ?.localConfiguration
+                    ?.subtitleConfigurations
+                    ?.any { cfg ->
+                        val s = cfg.uri.scheme?.lowercase()
+                        s == "file" || s == "content"
+                    } == true
+                if ((hasSavedAiSubtitle || hasAttachedLocalSubtitle) && !aiState.isRunning) {
                     TextButton(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
@@ -317,6 +324,8 @@ fun BoxScope.SubtitleSelectorView(
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
+                }
+                if (hasSavedAiSubtitle && aiSubtitleCache != null && !aiState.isRunning) {
                     Spacer(modifier = Modifier.size(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),

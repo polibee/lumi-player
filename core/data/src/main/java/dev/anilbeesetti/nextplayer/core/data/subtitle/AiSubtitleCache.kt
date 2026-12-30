@@ -56,7 +56,8 @@ class AiSubtitleCache internal constructor(
         withContext(ioDispatcher) {
             if (!cacheDir.exists()) return@withContext null
             val id = keyHash(key)
-            val indexedName = readIndexLocked().firstOrNull { it.id == id }?.fileName
+            val entries = migrateLegacyFileNamesLocked(readIndexLocked())
+            val indexedName = entries.firstOrNull { it.id == id }?.fileName
             val candidate = if (!indexedName.isNullOrBlank()) {
                 File(
                     cacheDir,
